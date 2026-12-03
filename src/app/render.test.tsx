@@ -588,7 +588,7 @@ describe("tournament issue", () => {
   it("moves on to the next round, or says who knocked them out, once a winner is entered", () => {
     if (!tourney()) return;
     vi.setSystemTime(new Date("2026-11-19T09:00:00"));
-    const withWinners = (qf: (string | null)[]) => ({ ...full, bracket: { ...full.bracket!, divisions: { ...full.bracket!.divisions, C: { ...full.bracket!.divisions.C, quarterfinals: qf } } } });
+    const withWinners = (qf: (string | null)[]) => ({ ...full, bracket: { ...full.bracket!, divisions: { ...full.bracket!.divisions, C: { ...full.bracket!.divisions.C, quarterfinals: qf, semifinals: undefined } } } });
     const won = renderToStaticMarkup(<Screen data={withWinners(["Area 501", "Brutha Ducks", null, null])} route={parseRoute("/c/area-501")} />);
     expect(won).toContain('<p class="hero-round">Tournament Semifinal</p><p class="big">vs');
     expect(won).toContain('vs <span><a href="/c/brutha-ducks">Brutha Ducks</a></span>');
@@ -598,14 +598,16 @@ describe("tournament issue", () => {
     expect(lost).toContain('Beaten by <a href="/c/still-hump-n">Still Hump&#x27;N</a>');
   });
 
-  it("shows the quarterfinal results the league sent on 2026-11-19", () => {
+  it("shows the results the league sent on 2026-11-19 and 2026-12-03", () => {
     if (!tourney()) return;
     vi.setSystemTime(new Date("2026-11-19T09:00:00"));
-    // Area 501 beat Still Hump'N and meets Brutha Ducks (who beat Menace) in the semifinal.
+    // Semifinals (entered 2026-12-03): Area 501 beat Brutha Ducks and meets Darty Little Secrets in the final.
+    vi.setSystemTime(new Date("2026-12-03T09:00:00"));
     const card = section(atFull("/c/area-501"), "tonight");
-    expect(card).toContain('<p class="hero-round">Tournament Semifinal</p><p class="big">vs');
-    expect(card).toContain('vs <span><a href="/c/brutha-ducks">Brutha Ducks</a></span>');
-    expect(card).toContain("At Break Time Billiards");
+    expect(card).toContain('<p class="hero-round">Tournament Final</p><p class="big">vs');
+    expect(card).toContain('vs <span><a href="/c/darty-little-secrets">Darty Little Secrets</a></span>');
+    expect(card).toContain("At Mac&#x27;s Tavern");
+    expect(atFull("/c/brutha-ducks")).toContain("Out in the semifinals");
     expect(atFull("/c/still-hump-n")).toContain("Out in the quarterfinals");
     // B's semifinal and final bars were swapped after the newsletter printed them.
     const b = section(atFull("/b"), "bracket");
@@ -617,7 +619,9 @@ describe("tournament issue", () => {
     expect(c).toMatch(/Still Hump&#x27;N<\/span><span class="b-score">3<\/span>/);
     expect(b).toContain('<span class="b-note">Won on the 1001</span>');
     expect(section(atFull("/a"), "bracket")).toContain('<span class="b-note">Forfeit</span>');
-    expect(section(atFull("/a"), "bracket")).not.toContain("b-score");
+    const aQuarters = section(atFull("/a"), "bracket").split('b-col b-sf')[0];
+    expect(aQuarters).not.toContain("b-score");
+    expect(c).toMatch(/Darty Little Secrets<\/span><span class="b-score">14<\/span>/);
   });
 });
 
