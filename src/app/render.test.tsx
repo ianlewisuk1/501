@@ -371,9 +371,12 @@ describe("team page", () => {
   it("has the light/dark switch at the right end of the site bar, icon only", () => {
     for (const path of ["/c", "/c/area-501"]) {
       const html = at(path);
-      const bar = html.slice(html.indexOf('class="site-bar"'), html.indexOf("</nav>", html.indexOf('class="site-bar"')) + 200);
-      expect(bar).toMatch(/<\/nav><button type="button" class="theme-toggle compact"[^>]*aria-label="Switch to light mode"/);
+      const bar = html.slice(html.indexOf('class="site-bar"'), html.indexOf("</nav>", html.indexOf('class="site-bar"')) + 900);
+      expect(bar).toMatch(/<\/nav><a class="scorer-link bar" href="https:\/\/scorer.raleighdarts.com"[^>]*>.*?<\/a><button type="button" class="theme-toggle compact"[^>]*aria-label="Switch to light mode"/);
     }
+    // The lander links the scorer too: in its corner on phones and in the wide menu bar.
+    expect(at("/")).toContain('class="scorer-link lander" href="https://scorer.raleighdarts.com"');
+    expect(at("/")).toContain('class="scorer-link desk" href="https://scorer.raleighdarts.com"');
     // The lander keeps its worded one.
     expect(at("/")).toMatch(/class="theme-toggle"[^>]*>.*<span>Light<\/span><\/button>/);
   });

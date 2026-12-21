@@ -5,6 +5,7 @@
  * ("This is my team" on its page) gets a shortcut back to it at the top, and the team page looked at
  * last gets a quieter link.
  */
+import { ScorerLink } from "./ScorerLink";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import type { LeagueWeek } from "../parser/types";
 import { ChalkTitle } from "./ChalkTitle";
@@ -48,6 +49,7 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
       <TopStory issue={issue} division={(known ?? last)?.division} />
       <div className="lander-fold">
       <ThemeToggle />
+      <ScorerLink place="lander" />
       {/* A box of its own only on wide screens, where it runs across the top above the board and the side column. */}
       <div className="lander-head">
       <img className="board-logo" src={`${import.meta.env.BASE_URL}rdl-logo-512.png`} alt="" width={104} height={104} />
@@ -121,6 +123,7 @@ function DeskNav({ issue, seasonWeeks }: { issue: LeagueWeek; seasonWeeks: numbe
           ))}
         </ul>
         <NavSearch issue={issue} />
+        <ScorerLink place="desk" />
         <p className="desk-when">
           <span>{whenLine(issue, seasonWeeks)}</span>
           <span className="desk-updated">Updated {shortDate(__DATA_UPDATED__)}</span>

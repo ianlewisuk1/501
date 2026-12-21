@@ -1386,3 +1386,39 @@ a.b-line:hover .b-name { text-decoration: underline; text-underline-offset: 3px;
 @media (max-width: 359px) { .share-row > .pb-regulars .muted { display: none; } }
 .share-row > .pb-regulars { gap: 6px; }
 .share-row > .pb-regulars .muted { font-size: 0.78rem; }
+
+/* ---- The RDL scorer link (`ScorerLink`): yellow, so it reads as the one thing to tap ---- */
+.scorer-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; text-decoration: none; white-space: nowrap;
+  font: 400 1.05rem var(--hand); color: var(--yellow); }
+.scorer-link svg { flex: none; }
+/* Phones: the lander's top left corner, the Light/Dark switch's twin on the other side. */
+.scorer-link.lander { position: absolute; z-index: 2; top: max(10px, env(safe-area-inset-top)); left: max(4px, env(safe-area-inset-left));
+  padding: 6px 12px; border: 1.5px solid var(--yellow); border-radius: 22px; }
+.scorer-link.lander:hover, .scorer-link.desk:hover { background: rgb(243 211 107 / 0.12); }
+.scorer-link.desk { display: none; }
+/* Site bar: short, before the Light/Dark icon. */
+.scorer-link.bar { flex: none; gap: 5px; margin-left: 6px; padding: 0 8px; border-radius: 22px; font-size: 1rem; }
+.scorer-link.bar:hover { background: rgb(255 255 255 / 0.08); }
+:root[data-theme="light"] .scorer-link.bar { color: var(--yellow); }
+@media (min-width: 960px) {
+  /* Wide lander: the corner pill gives way to a button in the menu bar. */
+  .scorer-link.lander { display: none; }
+  main.lander .scorer-link.desk { display: inline-flex; align-self: center; padding: 4px 14px; min-height: 40px;
+    border: 1.5px solid var(--yellow); border-radius: 22px; }
+}
+/* Small phones: the site bar's trail needs the room, so just the target icon (still 44px to tap). */
+@media (max-width: 379px) {
+  .scorer-link.bar { width: 44px; padding: 0; margin-left: 2px; }
+  .scorer-link.bar span { display: none; }
+}
+/* Wide lander: "Launch the scorer"; on narrower laptops just "Scorer", and the team search gives
+   up some width, so the division letters, search and button never overlap (checked 960 to 1920). */
+.scorer-short { display: none; }
+@media (min-width: 960px) and (max-width: 1919px) {
+  main.lander .scorer-link.desk { padding: 4px 10px; }
+  .scorer-long { display: none; }
+  .scorer-short { display: inline; }
+}
+@media (min-width: 960px) { .desk-menu { flex-shrink: 0; } .nav-search { min-width: 6.5rem; } }
+/* The wide lander's menu bar stays black in light mode, so its scorer button keeps the dark board's yellow. */
+:root[data-theme="light"] main.lander .scorer-link.desk { color: #f3d36b; border-color: #f3d36b; }

@@ -11,6 +11,7 @@ import { sawTeam, useMyTeams, type TeamRef } from "./myTeam";
 import { chalkFor } from "./ui";
 import { syncStatusBar } from "./theme";
 import { ThemeToggle } from "./ThemeToggle";
+import { ScorerLink } from "./ScorerLink";
 import { countView } from "./views";
 
 export { ClinchBadge, PLAYER_COLUMNS } from "./ui";
@@ -85,6 +86,7 @@ function SiteBar({ division, team }: { division?: string; team?: string }) {
             </ol>
           )}
         </nav>
+        <ScorerLink place="bar" />
         <ThemeToggle compact />
       </div>
     </div>
