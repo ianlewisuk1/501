@@ -6,13 +6,15 @@
  * match games add up. Across issues: standings move by exactly last week's result, page 5's
  * "next week" agrees with the following issue's "this week", and player numbers keep their names.
  */
-import { readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { isBanquetIssue, parseBanquet } from "../src/parser/banquet";
 import { parseLeague } from "../src/parser/league";
 import { playerKey } from "../src/parser/names";
 import { loadWorkbook } from "../src/parser/workbook";
 import { parseVenueDirectory } from "../src/parser/venues";
 import { resolveVenue, type Venue } from "../src/parser/venueMatch";
+import type { BracketFile } from "../src/app/league";
 import type { LeagueWeek, Round } from "../src/parser/types";
 
 const files = process.argv.slice(2).length
@@ -24,7 +26,8 @@ const warnings: string[] = [];
 const fail = (where: string, msg: string) => problems.push(`${where}: ${msg}`);
 const warn = (where: string, msg: string) => warnings.push(`${where}: ${msg}`);
 
-const books = files.map((f) => loadWorkbook(f));
+const all = files.map((f) => loadWorkbook(f));
+const books = all.filter((wb) => !isBanquetIssue(wb));
 const issues: LeagueWeek[] = books.map((wb) => parseLeague(wb)).sort((a, b) => a.issueDate.localeCompare(b.issueDate));
 // The league's directory of host bars (a season's first issue prints it): every venue must match exactly one.
 const directory: Venue[] | null = books.map((wb) => parseVenueDirectory(wb)).find((d) => d) ?? null;
@@ -190,6 +193,56 @@ for (let i = 1; i < issues.length; i++) {
     if (p.nextWeek && d.thisWeek && p.nextWeek.week === d.thisWeek.week) {
       const now = roundKeys(d.thisWeek);
       for (const k of roundKeys(p.nextWeek)) if (!now.has(k)) warn(at, `wk${d.thisWeek.week} fixture "${k}" changed since last issue`);
+    }
+  }
+}
+
+// ---- The banquet issue: agrees with the last weekly issue and the hand-entered bracket ----
+for (const wb of all.filter(isBanquetIssue)) {
+  const { end, standings, brackets } = parseBanquet(wb);
+  const at = `${end.season} banquet`;
+  const last = issues.filter((l) => l.season === end.season).at(-1);
+  const allTeams = new Set([...standings.values()].flat().map((s) => s.team));
+  if (end.divisions.length !== 8) warn(at, `${end.divisions.length} divisions`);
+  for (const p of [...end.perfectThrows, ...end.tournamentThrows]) {
+    if (!p.division || !p.dates.length || !p.kind) fail(at, `perfect throw ${p.player} (${p.team}) not fully read`);
+  }
+  const bracketPath = `data/${end.season}/bracket.json`;
+  const entered: BracketFile | null = existsSync(bracketPath) ? JSON.parse(readFileSync(bracketPath, "utf8")) : null;
+  const score = (s: string | null | undefined) => s?.replace(/[()]/g, "") ?? null;
+  for (const d of end.divisions) {
+    const here = `${at} ${d.division}`;
+    const names = new Set(standings.get(d.division)!.map((s) => s.team));
+    for (const t of d.teams) if (!names.has(t.name)) fail(here, `statistics name "${t.name}" not in standings`);
+    if (d.teams.length !== names.size) fail(here, `${d.teams.length} teams in the statistics, ${names.size} in the standings`);
+    const people = [...d.awards.singles, ...d.awards.allStar, ...d.awards.womenSingles, ...d.awards.womenAllStar, ...(d.awards.mvp ? [d.awards.mvp] : []), ...d.allStars];
+    const roster = new Map(d.teams.flatMap((t) => t.players.map((p) => [playerKey(p.name), t.name] as const)));
+    for (const p of people) if (roster.get(playerKey(p.player)) !== p.team) fail(here, `award or pick ${p.player} (${p.team}) not on that roster`);
+    if (!d.awards.singles.length || !d.awards.allStar.length || !d.awards.mvp || !d.allStars.length) fail(here, "an award is missing");
+    for (const r of d.records) for (const h of r.holders) if (!allTeams.has(h.team) || !h.players.length || !h.date) fail(here, `${r.category} holder not fully read`);
+
+    const before = last?.divisions.find((x) => x.division === d.division);
+    if (before) {
+      const line = (s: { team: string; wins: number; losses: number; points: number }) => `${s.team} ${s.wins}-${s.losses} ${s.points}`;
+      if (before.standings.map(line).join() !== standings.get(d.division)!.map(line).join()) fail(here, "final standings differ from the last weekly issue's");
+      const old = new Map(before.teams.flatMap((t) => t.players.map((p) => [`${t.name} ${p.name}`, JSON.stringify(p)] as const)));
+      for (const t of d.teams) for (const p of t.players) if (old.get(`${t.name} ${p.name}`) !== JSON.stringify(p)) warn(here, `${p.name} (${t.name}): stats corrected since the last weekly issue`);
+      for (const r of d.records) if (JSON.stringify(before.records.find((x) => x.category === r.category)) !== JSON.stringify(r)) warn(here, `${r.category} corrected since the last weekly issue`);
+    }
+
+    const b = brackets.get(d.division);
+    if (!b) { fail(here, "no tournament results"); continue; }
+    if (b.final.winner !== d.final.champion || score(b.final.venue) !== d.final.score) fail(here, `pages 1 and 3 disagree on the final`);
+    const e = entered?.divisions[d.division];
+    if (!e) continue;
+    const games = [
+      ...b.quarterfinals.map((g, i) => ["quarterfinal", g, e.quarterfinals?.[i], e.scores?.quarterfinals?.[i]] as const),
+      ...b.semifinals.map((g, i) => ["semifinal", g, e.semifinals?.[i], e.scores?.semifinals?.[i]] as const),
+      ["final", b.final, e.final, e.scores?.final] as const,
+    ];
+    for (const [round, g, winner, given] of games) {
+      if (g.winner !== (winner ?? null)) fail(here, `${round}: newsletter says ${g.winner} won, bracket.json says ${winner}`);
+      if (score(g.venue) !== (given ?? null)) fail(here, `${round} (${g.winner}): newsletter says ${score(g.venue)}, bracket.json says ${given}`);
     }
   }
 }

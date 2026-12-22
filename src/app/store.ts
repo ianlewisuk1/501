@@ -3,12 +3,14 @@
  * page only downloads the season it shows. The schedule and news are small and bundled.
  */
 import { useEffect, useState } from "react";
-import type { LeagueWeek } from "../parser/types";
+import type { LeagueWeek, SeasonEnd } from "../parser/types";
 import type { NewsItem, SeasonSchedule } from "./model";
 import type { Venue } from "../parser/venueMatch";
-import type { BracketFile } from "./league";
+import { withSeasonEnd, type BracketFile } from "./league";
 
 const leagueFiles = import.meta.glob<LeagueWeek>("../../data/*/league-week-*.json", { import: "default" });
+// The season's last newsletter (the banquet issue): awards, write-ups and final stats, once it is out.
+const endFiles = import.meta.glob<SeasonEnd>("../../data/*/season-end.json", { import: "default" });
 const scheduleFiles = import.meta.glob<SeasonSchedule>("../../data/*/schedule.json", { eager: true, import: "default" });
 const newsFiles = import.meta.glob<NewsItem[]>("../../data/news.json", { eager: true, import: "default" });
 const bracketFiles = import.meta.glob<BracketFile>("../../data/*/bracket.json", { eager: true, import: "default" });
@@ -25,6 +27,8 @@ export interface SeasonData {
   venues: Venue[] | undefined;
   /** Hand-entered tournament seeds and winners (data/{season}/bracket.json), if any. */
   bracket?: BracketFile;
+  /** The banquet issue, once the season is over. Its final stats are already in the newest issue here. */
+  end?: SeasonEnd;
 }
 
 const TERMS = ["Wi", "Sp", "Su", "Fa"];
@@ -40,9 +44,13 @@ export const latestSeason: string | undefined = [...new Set(refs.map((r) => r.se
 
 const cache = new Map<string, Promise<SeasonData>>();
 
-const assemble = (season: string, issues: LeagueWeek[]): SeasonData => ({
+const loadEnd = (season: string): Promise<SeasonEnd | undefined> =>
+  Object.entries(endFiles).find(([path]) => path.includes(`/data/${season}/`))?.[1]() ?? Promise.resolve(undefined);
+
+const assemble = (season: string, issues: LeagueWeek[], end: SeasonEnd | undefined): SeasonData => ({
   season,
-  issues: issues.sort((a, b) => a.issueDate.localeCompare(b.issueDate)),
+  end,
+  issues: withSeasonEnd(issues.sort((a, b) => a.issueDate.localeCompare(b.issueDate)), end),
   schedule: Object.values(scheduleFiles).find((s) => s.season === season),
   news: Object.values(newsFiles).flat(),
   venues: Object.entries(venueFiles).find(([path]) => path.includes(`/data/${season}/`))?.[1],
@@ -56,7 +64,7 @@ export function loadSeason(season = latestSeason): Promise<SeasonData | null> {
   if (!season) return Promise.resolve(null);
   let p = cache.get(season);
   if (!p) {
-    p = Promise.all(files(season).map((r) => leagueFiles[r.path]())).then((issues) => assemble(season, issues));
+    p = Promise.all([Promise.all(files(season).map((r) => leagueFiles[r.path]())), loadEnd(season)]).then(([issues, end]) => assemble(season, issues, end));
     cache.set(season, p);
   }
   return p;
@@ -65,7 +73,9 @@ export function loadSeason(season = latestSeason): Promise<SeasonData | null> {
 /** Just the newest issue: enough for the league and division pages. */
 async function loadLatest(season = latestSeason): Promise<SeasonData | null> {
   const last = season ? files(season).at(-1) : undefined;
-  return last ? assemble(season!, [await leagueFiles[last.path]()]) : null;
+  if (!last) return null;
+  const [issue, end] = await Promise.all([leagueFiles[last.path](), loadEnd(season!)]);
+  return assemble(season!, [issue], end);
 }
 
 /**

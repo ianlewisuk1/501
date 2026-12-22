@@ -2,8 +2,8 @@
 import { teamWeekOf } from "../parser/league";
 import { norm } from "../parser/names";
 import { TEAM } from "../parser/team";
-import type { Bracket, BracketMatch, DivisionWeek, LeagueDivision, LeagueWeek, Match, Pick, Round, Standing, TeamWeek } from "../parser/types";
-import { addDays, shortDate, teamSchedule, teamSlug, type SeasonSchedule } from "./model";
+import type { Bracket, BracketMatch, DivisionWeek, LeagueDivision, LeagueWeek, Match, Pick, Round, SeasonEnd, Standing, TeamWeek } from "../parser/types";
+import { addDays, nextTournament, shortDate, teamSchedule, teamSlug, type SeasonSchedule } from "./model";
 import type { SeasonData } from "./store";
 
 const TERM_NAMES: Record<string, string> = { Wi: "Winter", Sp: "Spring", Su: "Summer", Fa: "Fall" };
@@ -41,7 +41,7 @@ export function currentWeek(data: SeasonData, issue: LeagueWeek, today: string):
   const rounds: [string, string | null | undefined][] = [["Quarterfinals", dates?.quarterfinals], ["Semifinals", dates?.semifinals], ["Final", dates?.final]];
   const round = rounds.find(([, d]) => d && d >= today);
   const next = round ? { name: round[0], date: round[1]! } : (() => {
-    const t = schedule?.keyDates.find((k) => k.date >= today && /tournament/i.test(k.label));
+    const t = nextTournament(schedule, today);
     return t ? { name: "Tournament", date: t.date } : null;
   })();
   if (!next) return null;
@@ -347,6 +347,46 @@ export function bracketView(b: Bracket, standings: Standing[]): BracketView {
   };
 }
 
+/** A division's final, once it's been won: who beat whom, the score, and the editor's write-up of the tournament. */
+export interface FinalResult { division: string; date: string | null; winner: string; loser: string | null; score: BracketScore | null; text: string | null }
+
+/** The division's final, or null until its winner is entered in bracket.json. */
+export function finalResult(data: SeasonData | undefined, division: LeagueDivision): FinalResult | null {
+  if (!data || !division.bracket) return null;
+  const final = bracketView(withBracketFile(division.bracket, data.bracket, division.division), division.standings).rounds.at(-1)!.games[0];
+  if (!final.winner) return null;
+  const write = data.end?.divisions.find((d) => d.division === division.division)?.final;
+  return {
+    division: division.division, date: final.date, winner: final.winner, score: final.score,
+    loser: final.entries.find((e) => e.team && e.team !== final.winner)?.team ?? null,
+    text: write && write.champion === final.winner ? write.text : null,
+  };
+}
+
+/** Every division's final, in order, once all of them are in; else empty. */
+export function allFinals(data: SeasonData | undefined, issue: LeagueWeek): FinalResult[] {
+  const finals = issue.divisions.map((d) => finalResult(data, d));
+  return finals.every((f) => f !== null) ? finals : [];
+}
+
+/** "13–7", "12–12, won on the 1001" or "forfeit". */
+export const scoreText = (s: BracketScore): string =>
+  "forfeit" in s ? "forfeit" : `${s.winner}–${s.loser}${s.tiebreak ? ", won on the 1001" : ""}`;
+
+/**
+ * The banquet issue's final player stats, trophy darts and perfect throws, laid over the newest
+ * issue (they carry corrections: G's Ton-51 out went from Parker Stark to Chris Mincey in Fa26).
+ */
+export function withSeasonEnd(issues: LeagueWeek[], end: SeasonEnd | undefined): LeagueWeek[] {
+  const last = issues.at(-1);
+  if (!end || !last || last.season !== end.season) return issues;
+  const divisions = last.divisions.map((d) => {
+    const f = end.divisions.find((x) => x.division === d.division);
+    return f ? { ...d, teams: f.teams, records: f.records } : d;
+  });
+  return [...issues.slice(0, -1), { ...last, divisions, perfectThrows: end.perfectThrows }];
+}
+
 /** A team's next bracket game, still to be played. */
 export interface TournamentMatch {
   kind: "next";
@@ -367,8 +407,8 @@ export interface TournamentMatch {
 export interface TournamentPending { kind: "pending"; round: string; date: string; opponent: string | null; next: { round: string; date: string } | null }
 /** Knocked out, and by whom. */
 export interface TournamentOut { kind: "out"; round: string; beatenBy: string }
-/** Won the final. */
-export interface TournamentChampion { kind: "champion" }
+/** Won the final, over whom and by how much. */
+export interface TournamentChampion { kind: "champion"; beat: string | null; score: BracketScore | null }
 export type TournamentState = TournamentMatch | TournamentPending | TournamentOut | TournamentChampion;
 
 /**
@@ -404,7 +444,7 @@ export function tournamentMatch(data: SeasonData, division: string, team: string
     const opponents = r === 0 ? (placed(them) ? [them.team!] : []) : alive(r - 1, meFirst ? 2 * idx + 1 : 2 * idx);
     if (g.winner) {
       if (!sameName(g.winner, team)) return { kind: "out", round: name(r), beatenBy: g.winner };
-      if (r === view.rounds.length - 1) return { kind: "champion" };
+      if (r === view.rounds.length - 1) return { kind: "champion", beat: placed(them) ? them.team : null, score: g.score };
       continue; // won it, or a bye
     }
     if (!round.date || round.date < today) {

@@ -25,6 +25,7 @@ let data: SeasonData;
 /** The season as it stood before any tournament result was entered in bracket.json (seeds kept). */
 const noResults = (d: SeasonData): SeasonData => ({
   ...d,
+  end: undefined,
   bracket: d.bracket && {
     ...d.bracket,
     divisions: Object.fromEntries(Object.entries(d.bracket.divisions).map(([k, { seeds, venues }]) => [k, { seeds, venues }])),
@@ -606,7 +607,8 @@ describe("tournament issue", () => {
     vi.setSystemTime(new Date("2026-11-19T09:00:00"));
     // Semifinals (entered 2026-12-03): Area 501 beat Brutha Ducks and meets Darty Little Secrets in the final.
     vi.setSystemTime(new Date("2026-12-03T09:00:00"));
-    const card = section(atFull("/c/area-501"), "tonight");
+    const noFinal = { ...full, bracket: { ...full.bracket!, divisions: { ...full.bracket!.divisions, C: { ...full.bracket!.divisions.C, final: null } } } };
+    const card = section(renderToStaticMarkup(<Screen data={noFinal} route={parseRoute("/c/area-501")} />), "tonight");
     expect(card).toContain('<p class="hero-round">Tournament Final</p><p class="big">vs');
     expect(card).toContain('vs <span><a href="/c/darty-little-secrets">Darty Little Secrets</a></span>');
     expect(card).toContain("At Mac&#x27;s Tavern");
@@ -625,6 +627,50 @@ describe("tournament issue", () => {
     const aQuarters = section(atFull("/a"), "bracket").split('b-col b-sf')[0];
     expect(aQuarters).not.toContain("b-score");
     expect(c).toMatch(/Darty Little Secrets<\/span><span class="b-score">14<\/span>/);
+  });
+
+  it("wraps up the season from the banquet issue", () => {
+    if (!full.end) return;
+    vi.setSystemTime(new Date("2026-12-22T09:00:00"));
+    const plain = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
+    // The bracket: the final's result and Kilt's write-up in place of the how-it-works facts, no week pill.
+    const c = atFull("/c");
+    const bracket = section(c, "bracket");
+    expect(plain(bracket)).toContain("Area 501 won the final over Darty Little Secrets, 13–7.");
+    expect(plain(bracket)).toContain("Area rolls to the only perfect season this fall");
+    expect(bracket).not.toContain("Matches start at 7:00 pm");
+    expect(c).not.toContain("week-pill");
+    expect(plain(section(atFull("/b"), "bracket"))).toContain("Why So Serious? won the final over The Kids who say &quot;Ni!&quot;, 12–12, won on the 1001.");
+    // Team pages and the lander's box say who won it all, and who fell in the final.
+    expect(plain(section(atFull("/c/area-501"), "tonight"))).toContain("C Division championsBeat Darty Little Secrets in the final, 13–7");
+    expect(plain(section(atFull("/c/darty-little-secrets"), "tonight"))).toContain("Out in the finalBeaten by Area 501");
+    const home = renderToStaticMarkup(<Screen data={full} route={{ page: "home" }} myTeam={{ division: "C", team: "Area 501" }} />);
+    expect(plain(home)).toContain("C Division championsBeat Darty Little Secrets in the final");
+    const champions = section(home, "champions-h");
+    expect([...champions.matchAll(/team-name">([^<]+)</g)].map((m) => m[1].replace(/&#x27;/g, "'").replace(/&amp;/g, "&"))).toEqual([
+      "The Inflationary Element", "Why So Serious?", "Area 501", "Point & Rally", "What's the Point?", "Nein Mark", "Sharky's Machine", "SofaKings",
+    ]);
+    // Next season's dates are coming up, but its tournaments aren't this season's next match.
+    expect(home).toContain("Spring 2027 registration");
+    // Records: awards, the tournament's throws, the editor's all-stars.
+    expect(plain(section(c, "rec-awards-h"))).toMatch(/Best Singles Record26–1Ian Lewis Area 501Best All-Star Average1\.03 a gameSteve Massey/);
+    expect(plain(section(c, "rec-cup-h"))).toContain("Matt Wilson");
+    expect(section(c, "rec-stars-h").match(/<li>/g)).toHaveLength(8);
+    // No qualifying women in A, and F's MVP is the whole league's.
+    expect(section(atFull("/a"), "rec-awards-h")).not.toContain("Women");
+    expect(section(atFull("/f"), "rec-awards-h")).toContain("Whole league too");
+    // The banquet issue's correction wins over the tournament issue's.
+    const g = section(atFull("/g"), "rec-trophy-h");
+    expect(g).toContain("Chris Mincey");
+    expect(g).not.toContain("Parker Stark");
+  });
+
+  it("shows none of the wrap-up before the finals are in", () => {
+    const before = noResults(full);
+    const home = renderToStaticMarkup(<Screen data={before} route={{ page: "home" }} />);
+    expect(home).not.toContain("champions-h");
+    expect(home).toContain("Week 14 results");
+    expect(renderToStaticMarkup(<Screen data={before} route={parseRoute("/c")} />)).not.toContain("Season Awards");
   });
 });
 

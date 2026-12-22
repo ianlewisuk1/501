@@ -8,6 +8,9 @@ import { isBlank, isoDate, str, type Sheet, type Value } from "./sheet";
 import type { DivisionHotDart, PerfectThrow, RecordHolder, TrophyRecord } from "./types";
 
 const TROPHY_HEADER = "divisional trophy dart categories";
+/** The banquet issue heads the same table "FALL 2026 REGULAR SEASON DIVISIONAL TROPHY DART AWARDS". */
+const isTrophyHeader = (v: Value) => norm(v) === TROPHY_HEADER || /divisional trophy dart awards$/.test(norm(v));
+const isFooter = (ws: Sheet, r: number) => ws.row(r).some((v) => typeof v === "string" && /^Page \d+$/.test(v.trim()));
 const DIVISION_HEADER = /^"([A-Z])" Division$/;
 
 export interface DivisionNames {
@@ -26,10 +29,12 @@ function tailDate(s: string, year: string): string | null {
 /** Every division's six trophy dart categories, with tied holders listed separately. */
 export function divisionRecords(ws: Sheet, divisions: DivisionNames[], year: string): Map<string, TrophyRecord[]> {
   const out = new Map<string, TrophyRecord[]>(divisions.map((d) => [d.division, []]));
-  const top = ws.findRow("A", (v) => norm(v) === TROPHY_HEADER);
+  const top = ws.findRow("A", isTrophyHeader);
   if (top === null) return out;
   const hdr = top + 1;
-  const perfect = ws.findRow("A", (v) => norm(v) === "perfect throws", top) ?? ws.maxRow + 1;
+  // The table ends at Perfect Throws, or at the foot of the page in the banquet issue.
+  let perfect = top;
+  while (perfect <= ws.maxRow && norm(ws.get("A", perfect)) !== "perfect throws" && !isFooter(ws, perfect)) perfect++;
   const starts: number[] = [];
   for (let r = hdr + 1; r < perfect; r++) {
     if (["high in", "high out", "fast"].includes(norm(ws.get("A", r)))) starts.push(r);
@@ -199,9 +204,25 @@ const balance = (s: string) => (s.match(/\(/g)?.length ?? 0) - (s.match(/\)/g)?.
 export function perfectThrows(ws: Sheet, divisions: DivisionNames[], year: string): PerfectThrow[] {
   const start = ws.findRow("A", (v) => norm(v) === "perfect throws");
   if (start === null) return [];
-  const footer = (r: number) => ws.row(r).some((v) => typeof v === "string" && /^Page \d+$/.test(v.trim()));
   let end = start;
-  while (end <= ws.maxRow && !footer(end)) end++;
+  while (end <= ws.maxRow && !isFooter(ws, end)) end++;
+  return throwsBetween(ws, start, end, divisions, year);
+}
+
+/** The banquet issue's two lists: the regular season's perfect throws, and the tournament's. */
+export function seasonThrows(ws: Sheet, divisions: DivisionNames[], year: string): PerfectThrow[] {
+  const start = ws.findRow("A", (v) => /regular season perfect throws$/.test(norm(v)));
+  const end = ws.findRow("A", isTrophyHeader);
+  return start && end ? throwsBetween(ws, start, end, divisions, year) : [];
+}
+export function tournamentThrows(ws: Sheet, divisions: DivisionNames[], year: string): PerfectThrow[] {
+  const start = ws.findRow("A", (v) => /tournament.*trophy dart awards$/.test(norm(v)));
+  const end = ws.findRow("A", (v) => /^other tournament hot darts/.test(norm(v)));
+  return start && end ? throwsBetween(ws, start, end, divisions, year) : [];
+}
+
+/** Every throw listed under the heading in row `start`, down to row `end`. */
+function throwsBetween(ws: Sheet, start: number, end: number, divisions: DivisionNames[], year: string): PerfectThrow[] {
 
   // cells[col][row] for every text cell, then fold each wrapped tail into the open entry above-left.
   type Cell = { col: number; row: number; text: string };
@@ -226,7 +247,7 @@ export function perfectThrows(ws: Sheet, divisions: DivisionNames[], year: strin
   for (const { text } of entries) {
     if (text.startsWith("(none")) continue;
     if (!text.includes("(")) {
-      kind = text;
+      kind = text.replace(/^9 Marks$/, "9-Marks");
       continue;
     }
     const m = text.match(/^(.*?)\s*(?:\(\d+\)\s*)?\((.*)\)\s*$/);

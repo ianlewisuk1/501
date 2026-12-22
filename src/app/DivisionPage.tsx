@@ -4,9 +4,9 @@
  * division's records. A team picked with "This is my team" is starred wherever it appears.
  */
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { LeagueDivision, LeagueWeek, Match, PerfectThrow, Pick, Standing } from "../parser/types";
+import type { Award, LeagueDivision, LeagueWeek, Match, PerfectThrow, Pick, SeasonEnd, Standing } from "../parser/types";
 import { Fold, SectionHead } from "./Fold";
-import { bracketView, divisionRounds, withBracketFile, currentWeek, headlineStories, isFinal, resultsLabel, seasonLabel, teamForm, titleFeat, type BracketEntry, type BracketGame, type DivisionRound } from "./league";
+import { bracketView, divisionRounds, finalResult, scoreText, withBracketFile,  currentWeek, headlineStories, isFinal, resultsLabel, seasonLabel, teamForm, titleFeat, type BracketEntry, type BracketGame, type DivisionRound, type FinalResult } from "./league";
 import { shortDate, teamSlug, todayIso, withClinchedFirst, type DivisionPlayer } from "./model";
 import { divisionPath, Link, teamPath } from "./route";
 import type { SeasonData } from "./store";
@@ -76,7 +76,7 @@ export function DivisionPage({ data, issue, division }: { data: SeasonData; issu
         },
         { id: "matches", label: "Matches", show: rounds.length > 0, body: <Matches rounds={rounds} now={issue.week} division={division} /> },
         { id: "leaderboard", label: "Players", show: players.length > 0, body: <Leaderboard week={issue.week} division={d} players={players} /> },
-        { id: "records", label: "Records", show: hasRecords, body: <Records division={division} throws={throws} week={issue.week - 1} season={issue.season} /> },
+        { id: "records", label: "Records", show: hasRecords, body: <Records division={division} throws={throws} week={issue.week - 1} season={issue.season} end={data.end} /> },
         ...(seasonOver ? [] : [bracketTab]),
       ]} />
       <footer className="muted small">
@@ -203,11 +203,14 @@ const joinNames = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0
  * standing records) first, then last week's hot darts in the same plain style, then the perfect
  * throws as tallies.
  */
-function Records({ division, throws, week, season }: { division: LeagueDivision; throws: PerfectThrow[]; week: number; season: string }) {
+function Records({ division, throws, week, season, end }: { division: LeagueDivision; throws: PerfectThrow[]; week: number; season: string; end?: SeasonEnd }) {
   const kinds = [...new Set(throws.map((t) => t.kind))];
   // The same feat by several players reads as one line: "4 ASPs" and everyone who threw it.
   const feats = [...new Set(division.hotDarts.map((h) => h.feat))].map((feat) => ({ feat, who: division.hotDarts.filter((h) => h.feat === feat) }));
   const d = division.division;
+  // Once the banquet issue is out: the season's awards, the tournament's perfect throws and Kilt's all-stars.
+  const last = end?.divisions.find((x) => x.division === d);
+  const cup = end?.tournamentThrows.filter((t) => t.division === d) ?? [];
   // Each board shares as its own picture (2026-11-20, owner).
   const share = (board: string, slug: string, detail: string, body: ReactNode) => (
     <ShareButtons title={`${d} Division ${board.toLowerCase()}`} filename={`rdl-${d.toLowerCase()}-${slug}.png`}
@@ -216,6 +219,15 @@ function Records({ division, throws, week, season }: { division: LeagueDivision;
   );
   return (
     <>
+      {last && (
+        <section className="rec-section" aria-labelledby="rec-awards-h">
+          <div className="share-row rec-head-row">
+            <h2 id="rec-awards-h" className="rec-head">Season Awards</h2>
+            {share("Season Awards", "season-awards", seasonLabel(season), <AwardBoard end={end!} division={d} />)}
+          </div>
+          <AwardBoard end={end!} division={d} />
+        </section>
+      )}
       {division.records.length > 0 && (
         <section className="rec-section" aria-labelledby="rec-trophy-h">
           <div className="share-row rec-head-row">
@@ -243,7 +255,84 @@ function Records({ division, throws, week, season }: { division: LeagueDivision;
           <PerfectBoard throws={throws} kinds={kinds} />
         </section>
       )}
+      {cup.length > 0 && (
+        <section className="rec-section" aria-labelledby="rec-cup-h">
+          <div className="share-row rec-head-row">
+            <h2 id="rec-cup-h" className="rec-head">Perfect Throws<span className="rec-head-note">In the tournament</span></h2>
+            {share("Perfect Throws", "tournament-perfect-throws", `${seasonLabel(season)} tournament`, <PerfectBoard throws={cup} kinds={[...new Set(cup.map((t) => t.kind))]} />)}
+          </div>
+          <PerfectBoard throws={cup} kinds={[...new Set(cup.map((t) => t.kind))]} />
+        </section>
+      )}
+      {last && last.allStars.length > 0 && (
+        <section className="rec-section" aria-labelledby="rec-stars-h">
+          <div className="share-row rec-head-row">
+            <h2 id="rec-stars-h" className="rec-head">Kilt's All-Stars<span className="rec-head-note">A to Z</span></h2>
+            {share("Kilt's All-Stars", "all-stars", seasonLabel(season), <AllStarBoard end={end!} division={d} />)}
+          </div>
+          <AllStarBoard end={end!} division={d} />
+        </section>
+      )}
     </>
+  );
+}
+
+/**
+ * The banquet issue's awards, laid out like the trophy darts: the award, its figure, the winner.
+ * An award nobody qualified for is left out.
+ */
+function AwardBoard({ end, division }: { end: SeasonEnd; division: string }) {
+  const { awards } = end.divisions.find((x) => x.division === division)!;
+  const record = (a: Award) => `${a.w}–${a.l}`;
+  const average = (a: Award) => `${a.value.toFixed(2)} a game`;
+  const rows = [
+    { label: "Best Singles Record", list: awards.singles, value: record },
+    { label: "Best All-Star Average", list: awards.allStar, value: average },
+    { label: "Women's Best Singles Record", list: awards.womenSingles, value: record },
+    { label: "Women's Best All-Star Average", list: awards.womenAllStar, value: average },
+  ].filter((r) => r.list.length);
+  const holder = (p: { player: string; team: string }) => (
+    <span key={p.player} className="rec-holder">
+      <span className="rec-name">{p.player}</span>{" "}
+      <span className="rec-team" style={{ color: chalkFor(p.team) }}>{p.team}</span>
+    </span>
+  );
+  const { mvp } = awards;
+  const league = !!mvp && end.leagueMvp?.player === mvp.player && end.leagueMvp.team === mvp.team;
+  return (
+    <ul className="rec-board rec-trophy">
+      {rows.map((r) => (
+        <li key={r.label}>
+          <h3 className="rec-cat">{r.label}</h3>
+          <span className="rec-val">{r.value(r.list[0])}</span>
+          <span className="rec-body">{r.list.map(holder)}</span>
+        </li>
+      ))}
+      {mvp && (
+        <li>
+          <h3 className="rec-cat">Kilt's MVP</h3>
+          <span className="rec-val">{league ? "Whole league too" : ""}</span>
+          <span className="rec-body">{holder(mvp)}</span>
+        </li>
+      )}
+    </ul>
+  );
+}
+
+/** The editor's all-star team, with his line on each player. */
+function AllStarBoard({ end, division }: { end: SeasonEnd; division: string }) {
+  return (
+    <ul className="rec-board rec-stars">
+      {end.divisions.find((x) => x.division === division)!.allStars.map((p) => (
+        <li key={p.player}>
+          <span className="rec-holder">
+            <span className="rec-name">{p.player}</span>{" "}
+            <span className="rec-team" style={{ color: chalkFor(p.team) }}>{p.team}</span>
+          </span>
+          {p.note && <span className="rec-note">{p.note}</span>}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -552,15 +641,18 @@ function BracketBoard({ division, data }: { division: LeagueDivision; data: Seas
   // Full names where they fit the box, else page 2's short names ("Menace", "Projectile").
   const short = useMemo(() => new Map(division.results?.matches.flatMap((m) => [[m.away.team, m.away.short], [m.home.team, m.home.short]]) ?? []), [division]);
   const ctx = { division, short };
+  const won = useMemo(() => finalResult(data, division), [data, division]);
   return (
     <section aria-labelledby="bracket">
       <SectionHead id="bracket" title="Tournament" />
-      {/* Short facts, hyphen-bulleted (owner, 2026-11-19). */}
-      <ul className="tab-note b-facts">
-        <li>Matches start at 7:00 pm.</li>
-        <li>Each match is best of three.</li>
-        <li>Matches end when one team reaches 13 points.</li>
-      </ul>
+      {/* Short facts, hyphen-bulleted (owner, 2026-11-19); once the final is won, how it was won. */}
+      {won ? <Champions final={won} division={division} /> : (
+        <ul className="tab-note b-facts">
+          <li>Matches start at 7:00 pm.</li>
+          <li>Each match is best of three.</li>
+          <li>Matches end when one team reaches 13 points.</li>
+        </ul>
+      )}
       <div className="scroll-x bracket-scroll">
         <div className="bracket">
           {view.rounds.map((r) => (
@@ -588,6 +680,24 @@ function BracketBoard({ division, data }: { division: LeagueDivision; data: Seas
         </div>
       </div>
     </section>
+  );
+}
+
+/** Who won the final and by how much, then the editor's write-up of their tournament, styled like his headlines. */
+function Champions({ final, division }: { final: FinalResult; division: LeagueDivision }) {
+  const link = (t: string) => <Link className="team-mention" to={teamPath(division.division, t)} style={{ color: chalkFor(t) }}>{t}</Link>;
+  return (
+    <aside className="headlines b-won" aria-label="The final">
+      <p className="b-won-line">
+        {link(final.winner)} won the final{final.loser && <> over {link(final.loser)}</>}{final.score && `, ${scoreText(final.score)}`}.
+      </p>
+      {final.text && (
+        <>
+          <p className="headlines-label">Kilt's headline</p>
+          <p className="b-won-text"><TeamText text={final.text} division={division.division} teams={division.standings.map((s) => s.team)} /></p>
+        </>
+      )}
+    </aside>
   );
 }
 

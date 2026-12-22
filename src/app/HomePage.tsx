@@ -9,7 +9,7 @@ import { ScorerLink } from "./ScorerLink";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import type { LeagueWeek } from "../parser/types";
 import { ChalkTitle } from "./ChalkTitle";
-import { divisionIn, headlineStories, isFinal, matchWinner, seasonLabel, teamHistory, tournamentMatch, weekLabel } from "./league";
+import { allFinals, divisionIn, headlineStories, isFinal, matchWinner, seasonLabel, teamHistory, scoreText, tournamentMatch, weekLabel, type FinalResult } from "./league";
 import { addDays, nextTournament, shortDate, todayIso } from "./model";
 import { divisionPath, Link, navigate, teamPath } from "./route";
 import type { SeasonData } from "./store";
@@ -29,13 +29,15 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
   const last = current(issue, lastTeam);
   // The regular season's length, from the hand-entered schedule.
   const seasonWeeks = data?.schedule?.season === issue.season ? data.schedule.weeks.length : null;
+  // Once every division's final is in, they are the news: the finals take over from the last week's results.
+  const finals = allFinals(data, issue);
   useBlackStatusBar();
 
   return (
     <main className="lander">
       {/* Everything that matters fits on the first screen: the dartboard takes whatever height is left. */}
       <DeskNav issue={issue} seasonWeeks={seasonWeeks} />
-      <ScoreStrip issue={issue} />
+      {finals.length ? <FinalsStrip finals={finals} issue={issue} /> : <ScoreStrip issue={issue} />}
       <aside className="desk-rail desk-only" aria-label="Find a team, and what's coming up">
         {known && data && <YourTeam data={data} mine={known} />}
         {last && !sameTeam(last, known) && (
@@ -46,7 +48,7 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
         <KeyDates dates={data?.schedule?.season === issue.season ? data.schedule.keyDates : []} />
         <ViewCount />
       </aside>
-      <TopStory issue={issue} division={(known ?? last)?.division} />
+      <TopStory issue={issue} division={(known ?? last)?.division} finals={finals} />
       <div className="lander-fold">
       <ThemeToggle />
       <ScorerLink place="lander" />
@@ -79,10 +81,11 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
 
       <FindTeam issue={issue} />
 
+      {finals.length > 0 && <Champions finals={finals} season={issue.season} />}
 
       <KeyDates dates={data?.schedule?.season === issue.season ? data.schedule.keyDates : []} />
 
-      <NewsRail issue={issue} />
+      <NewsRail issue={issue} finals={finals} />
 
       <AddToHome />
       <ViewCount />
@@ -173,6 +176,49 @@ function ScoreStrip({ issue }: { issue: LeagueWeek }) {
   );
 }
 
+/** The strip once the season is over: each division's final, opening its bracket. */
+function FinalsStrip({ finals, issue }: { finals: FinalResult[]; issue: LeagueWeek }) {
+  const shorts = new Map(issue.divisions.flatMap((d) => d.results?.matches ?? []).flatMap((m) => [[m.away.team, m.away.short], [m.home.team, m.home.short]] as [string, string][]));
+  const games = (f: FinalResult, side: "winner" | "loser") => (f.score && !("forfeit" in f.score) ? f.score[side] : "–");
+  return (
+    <section className="scores desk-only" aria-label="Tournament finals">
+      <div className="scores-inner">
+        <p className="scores-label"><b>Finals</b>{finals[0].date && <span>{shortDate(finals[0].date, false)}</span>}</p>
+        <div className="scores-row">
+          {finals.map((f) => (
+            <div className="scores-div" key={f.division}>
+              <Link className="scores-div-name" to={divisionPath(f.division)} aria-label={`${f.division} Division`}>{f.division}</Link>
+              <Link className="score-card" to={`${divisionPath(f.division)}?tab=bracket`} aria-label={`${f.winner} beat ${f.loser ?? "their opponent"}${f.score ? `, ${scoreText(f.score)}` : ""}`}>
+                <span className="score-line won"><span className="score-team">{shorts.get(f.winner) ?? f.winner}</span><span className="score-n">{games(f, "winner")}</span></span>
+                {f.loser && <span className="score-line lost"><span className="score-team">{shorts.get(f.loser) ?? f.loser}</span><span className="score-n">{games(f, "loser")}</span></span>}
+              </Link>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Phones: every division's tournament winner, once they're all in (wide screens have the finals strip). */
+function Champions({ finals, season }: { finals: FinalResult[]; season: string }) {
+  return (
+    <section className="champions" aria-labelledby="champions-h">
+      <h2 id="champions-h">{seasonLabel(season)} champions</h2>
+      <ul className="team-list">
+        {finals.map((f) => (
+          <li key={f.division}>
+            <Link to={teamPath(f.division, f.winner)}>
+              <span className="team-name">{f.winner}</span>
+              <span className="team-div">{f.division} Division</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * Wide screens only: the team search in the menu bar, like a sports site's. Matching teams drop
  * down under the box; Escape clears it.
@@ -214,13 +260,15 @@ function NavSearch({ issue }: { issue: LeagueWeek }) {
  * else the team they looked at last); for a first-time visitor, the first story about a clinch,
  * else the first division's. The division's other stories follow, then its scores that week.
  */
-function TopStory({ issue, division }: { issue: LeagueWeek; division?: string }) {
+function TopStory({ issue, division, finals }: { issue: LeagueWeek; division?: string; finals: FinalResult[] }) {
   const news = issue.divisions.filter((d) => d.headline);
   const lead = news.find((d) => d.division === division)
     ?? news.find((d) => /clinch/i.test(headlineStories(d.headline!)[0]))
     ?? news[0];
   if (!lead) return null;
-  const [first, ...rest] = headlineStories(lead.headline!);
+  // After the finals, the lead is the division's tournament write-up and its final's score.
+  const final = finals.find((f) => f.division === lead.division && f.text);
+  const [first, ...rest] = final ? [final.text!] : headlineStories(lead.headline!);
   const results = lead.results;
   const story = (t: string) => <TeamText text={t} division={lead.division} teams={lead.standings.map((s) => s.team)} />;
   return (
@@ -235,11 +283,23 @@ function TopStory({ issue, division }: { issue: LeagueWeek; division?: string })
       </div>
       <p className="top-kicker">
         <Link to={divisionPath(lead.division)}>{lead.division} Division</Link>
-        {results && <span>Week {results.week}, {shortDate(results.date, false)}</span>}
+        {final ? <span>Tournament final{final.date && `, ${shortDate(final.date, false)}`}</span>
+          : results && <span>Week {results.week}, {shortDate(results.date, false)}</span>}
       </p>
       <h1 id="top-story-h">{story(first)}</h1>
       {rest.length > 0 && <ul className="top-more">{rest.map((t, i) => <li key={i}>{story(t)}</li>)}</ul>}
-      {results && results.matches.length > 0 && (
+      {final ? (
+        <div className="top-scores">
+          <Link className="top-score" to={`${divisionPath(lead.division)}?tab=bracket`}>
+            {([["won", final.winner, "winner"], ["lost", final.loser, "loser"]] as const).map(([cls, team, side]) => team && (
+              <span key={cls} className={`top-score-line ${cls}`}>
+                <span className="score-team">{team}</span>
+                <span className="score-n">{final.score && !("forfeit" in final.score) ? final.score[side] : "–"}</span>
+              </span>
+            ))}
+          </Link>
+        </div>
+      ) : results && results.matches.length > 0 && (
         <div className="top-scores">
           {results.matches.map((m, i) => {
             const won = matchWinner(m);
@@ -266,17 +326,22 @@ function TopStory({ issue, division }: { issue: LeagueWeek; division?: string })
  * Wide screens only: the editor's RDL Headlines from page 1, every division, down the right side
  * like a sports site's top headlines. Each division's name opens its page.
  */
-function NewsRail({ issue }: { issue: LeagueWeek }) {
-  const news = issue.divisions.filter((d) => d.headline);
+function NewsRail({ issue, finals }: { issue: LeagueWeek; finals: FinalResult[] }) {
+  // After the finals, his write-up of each division's tournament; else the week's headlines.
+  const over = finals.length > 0 && finals.every((f) => f.text);
+  const news = issue.divisions.flatMap((d) => {
+    const stories = over ? [finals.find((f) => f.division === d.division)!.text!] : d.headline ? headlineStories(d.headline) : [];
+    return stories.length ? [{ ...d, stories }] : [];
+  });
   if (!news.length) return null;
   return (
     <aside className="news desk-only" aria-labelledby="news-h">
       <h2 id="news-h">Kilt's headlines</h2>
-      <p className="news-sub">Week {issue.week - 1}, from the newsletter</p>
+      <p className="news-sub">{over ? "The tournament" : `Week ${issue.week - 1}`}, from the newsletter</p>
       {news.map((d) => (
         <div className="news-div" key={d.division}>
           <Link className="news-div-name" to={divisionPath(d.division)}>{d.division} Division</Link>
-          <ul>{headlineStories(d.headline!).map((t, i) => <li key={i}><TeamText text={t} division={d.division} teams={d.standings.map((s) => s.team)} /></li>)}</ul>
+          <ul>{d.stories.map((t, i) => <li key={i}><TeamText text={t} division={d.division} teams={d.standings.map((s) => s.team)} /></li>)}</ul>
         </div>
       ))}
     </aside>
@@ -339,7 +404,7 @@ function YourTeam({ data, mine }: { data: SeasonData; mine: TeamRef }) {
   const next: [string, ReactNode] | null = game?.kind === "pending"
     ? ["Awaiting result of", <>{game.round}{game.opponent && <> vs {opp(game.opponent)}</>}</>]
     : game?.kind === "out" ? [`Out in the ${game.round === "Final" ? "final" : `${game.round.toLowerCase()}s`}`, <>Beaten by {opp(game.beatenBy)}</>]
-    : game?.kind === "champion" ? [`${mine.division} Division champions`, null]
+    : game?.kind === "champion" ? [`${mine.division} Division champions`, game.beat && <>Beat {opp(game.beat)} in the final</>]
     : game ? [`Next: ${shortDate(game.date, false)}`, <>{game.round} vs {game.opponents.length
         ? game.opponents.map((t, i) => <span key={t}>{i > 0 && (i === game.opponents.length - 1 ? " or " : ", ")}{opp(t)}</span>)
         : game.opponentText ?? "to be decided"}</>]

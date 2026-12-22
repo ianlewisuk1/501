@@ -149,9 +149,12 @@ export function buildFixtures(current: TeamWeek, history: TeamWeek[], schedule: 
   return sorted;
 }
 
-/** The next division tournament night from the schedule's key dates, for after the regular season. */
+/**
+ * The next division tournament night from the schedule's key dates, for after the regular season.
+ * Next season's dates are listed there too, labelled with their season ("Spring 2027 …"), and don't count.
+ */
 export function nextTournament(schedule: SeasonSchedule | undefined, today: string): { date: string; label: string } | null {
-  return schedule?.keyDates.find((k) => k.date >= today && /tournament/i.test(k.label)) ?? null;
+  return schedule?.keyDates.find((k) => k.date >= today && /tournament/i.test(k.label) && !/^(Spring|Fall) \d{4}/.test(k.label)) ?? null;
 }
 
 export function addDays(iso: string, days: number): string {

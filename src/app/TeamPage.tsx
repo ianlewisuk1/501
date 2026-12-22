@@ -4,7 +4,7 @@ import { fullTeamName } from "../parser/names";
 import type { DivisionWeek, TeamWeek } from "../parser/types";
 import { PerformanceChart } from "./Chart";
 import { Fold, SectionHead } from "./Fold";
-import { divisionWeeks, scheduleFor, tournamentMatch, type TournamentState } from "./league";
+import { divisionWeeks, scheduleFor, scoreText, tournamentMatch, type TournamentState } from "./league";
 import {
   breakingNews, buildFixtures, nextTournament, fmtPct, fmtWL, isIOS, mapsUrl, mapsUrls, pct, scoutReport, shortDate, readableMapsUrls, teamTotals, todayIso,
   type DivisionPlayer, type FixtureRow, type ScoutRow,
@@ -187,6 +187,7 @@ function Tournament({ next, game, week, today, venues }: {
       <section className="card hero" aria-labelledby="tonight">
         <h2 id="tonight">Tournament</h2>
         <p className="big">{division} Division champions</p>
+        {game.beat && <p className="hero-opp muted">Beat {link(game.beat)} in the final{game.score && `, ${scoreText(game.score)}`}</p>}
       </section>
     );
   }

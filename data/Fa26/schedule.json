@@ -21,6 +21,12 @@
     { "date": "2026-11-18", "label": "RDL division tournaments (night 1)" },
     { "date": "2026-12-02", "label": "RDL division tournaments (night 2)" },
     { "date": "2026-12-09", "label": "RDL division tournaments (night 3)" },
-    { "date": "2026-12-12", "label": "Fall 2026 season banquet (location TBD)" }
+    { "date": "2026-12-12", "label": "Fall 2026 season banquet (location TBD)" },
+    { "date": "2027-01-06", "label": "Spring 2027 registration, all teams (Upper Deck, 7 to 8 pm)" },
+    { "date": "2027-01-20", "label": "Spring 2027 preseason captains' meeting (Upper Deck, 7 to 8 pm)" },
+    { "date": "2027-01-27", "label": "Spring 2027 season starts" },
+    { "date": "2027-03-01", "label": "Fifth week captains' meeting (Upper Deck, 7 to 8 pm)" },
+    { "date": "2027-05-05", "label": "Spring 2027 division tournaments (May 5, 12 and 19)" },
+    { "date": "2027-05-22", "label": "Spring 2027 season banquet (location TBD)" }
   ]
 }

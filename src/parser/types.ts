@@ -234,3 +234,43 @@ export interface LeagueWeek {
   divisions: LeagueDivision[];
   perfectThrows: PerfectThrow[];
 }
+
+// ---- The season's last newsletter (the banquet issue), one per season: data/{season}/season-end.json ----
+
+/** A season-long award: a singles record (`w`, `l`, `value` = win %), or an all-star average (`asp`, `gamesPlayed`, `value` = average). */
+export interface Award { player: string; team: string; w?: number; l?: number; asp?: number; gamesPlayed?: number; value: number }
+
+/** A division's awards. A list has several names when they tied, and none when nobody qualified. */
+export interface SeasonAwards {
+  singles: Award[];
+  allStar: Award[];
+  womenSingles: Award[];
+  womenAllStar: Award[];
+  /** The editor's pick. */
+  mvp: { player: string; team: string } | null;
+}
+
+/** One of the editor's all-star team picks, with his line on them. */
+export interface AllStarPick { player: string; team: string; note: string }
+
+export interface SeasonEndDivision {
+  division: string;
+  /** The tournament's winner, the final's score as printed ("13-7", "12+-12"), and the editor's write-up. */
+  final: { champion: string; score: string; text: string };
+  awards: SeasonAwards;
+  allStars: AllStarPick[];
+  /** Final player stats and trophy darts: they win over the last weekly issue's. */
+  teams: DivisionTeam[];
+  records: TrophyRecord[];
+}
+
+export interface SeasonEnd {
+  season: string;
+  issueDate: string;
+  issue: string;
+  leagueMvp: { player: string; team: string } | null;
+  divisions: SeasonEndDivision[];
+  /** The regular season's, final. */
+  perfectThrows: PerfectThrow[];
+  tournamentThrows: PerfectThrow[];
+}
