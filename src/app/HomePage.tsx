@@ -6,15 +6,15 @@
  * last gets a quieter link.
  */
 import { ScorerLink } from "./ScorerLink";
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { LeagueWeek } from "../parser/types";
 import { ChalkTitle } from "./ChalkTitle";
-import { allFinals, divisionIn, headlineStories, isFinal, matchWinner, seasonLabel, teamHistory, scoreText, tournamentMatch, weekLabel, type FinalResult } from "./league";
-import { addDays, nextTournament, shortDate, todayIso } from "./model";
+import { allFinals, divisionIn, headlineStories, isFinal, matchWinner, seasonLabel, scoreText, weekLabel, type FinalResult } from "./league";
+import { shortDate, todayIso } from "./model";
 import { divisionPath, LEADERS_PATH, Link, navigate, teamPath } from "./route";
 import type { SeasonData } from "./store";
 import { sameTeam, type TeamRef } from "./myTeam";
-import { chalkFor, useBlackStatusBar } from "./ui";
+import { FitName, useBlackStatusBar } from "./ui";
 import { ThemeToggle } from "./ThemeToggle";
 import { promptInstall, useInstalled, useInstallPrompt, usePlatform } from "./install";
 import { useViewCount } from "./views";
@@ -39,7 +39,7 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
       <DeskNav issue={issue} seasonWeeks={seasonWeeks} />
       {finals.length ? <FinalsStrip finals={finals} issue={issue} /> : <ScoreStrip issue={issue} />}
       <aside className="desk-rail desk-only" aria-label="Find a team, and what's coming up">
-        {known && data && <YourTeam data={data} mine={known} />}
+        {known && <YourTeam mine={known} />}
         {last && !sameTeam(last, known) && (
           <p className="last-looked">
             Last looked at <Link to={teamPath(last.division, last.team)}>{last.team}</Link>
@@ -52,7 +52,6 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
       <TopStory issue={issue} division={(known ?? last)?.division} finals={finals} />
       <div className="lander-fold">
       <ThemeToggle />
-      <ScorerLink place="lander" />
       {/* A box of its own only on wide screens, where it runs across the top above the board and the side column. */}
       <div className="lander-head">
       <img className="board-logo" src={`${import.meta.env.BASE_URL}rdl-logo-512.png`} alt="" width={104} height={104} />
@@ -63,7 +62,8 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
       <p className="board-updated">Last updated {shortDate(__DATA_UPDATED__)}</p>
       </div>
 
-      {known && data && <YourTeam data={data} mine={known} />}
+      {known && <YourTeam mine={known} />}
+      <ScorerLink place="lander" />
       {last && !sameTeam(last, known) && (
         <p className="last-looked">
           Last looked at <Link to={teamPath(last.division, last.team)}>{last.team}</Link>
@@ -381,56 +381,14 @@ function MoreBelow() {
   );
 }
 
-/**
- * The team picked with "This is my team", as one big link back to it, saying plainly that it's
- * the visitor's pick and what its next match is. Once this issue's match night has passed (its
- * result waits for the next newsletter), the next match is the following week's; once that has
- * passed too and the season is over, it's the team's next game in the bracket (else the next
- * division tournament night).
- */
-function YourTeam({ data, mine }: { data: SeasonData; mine: TeamRef }) {
-  const latest = teamHistory(data, mine.team).at(-1);
-  const today = todayIso();
-  // This issue's match night, else next week's once it has passed; after the season, the tournament.
-  const ahead = latest ? ([[latest.thisWeek, latest.issueDate], [latest.nextWeek, addDays(latest.issueDate, 7)]] as const)
-    .find(([f, d]) => f && d >= today) : undefined;
-  const tournament = !ahead ? nextTournament(data.schedule?.season === latest?.season ? data.schedule : undefined, today) : null;
-  // The bracket names the opponent and bar once the seeds are placed.
-  const game = !ahead ? tournamentMatch(data, mine.division, mine.team, today) : null;
-  const [fixture, date] = ahead ?? [null, null];
-  // The opponent is its own link (underlined, in its chalk), so it reads as something to tap.
-  const opp = (team: string) => (
-    <Link className="team-mention your-team-opp" to={teamPath(mine.division, team)} style={{ color: chalkFor(team) }}>{team}</Link>
-  );
-  // Two lines: when, then what. In the bracket, certain facts only (a result still to come says so).
-  const next: [string, ReactNode] | null = game?.kind === "pending"
-    ? ["Awaiting result of", <>{game.round}{game.opponent && <> vs {opp(game.opponent)}</>}</>]
-    : game?.kind === "out" ? [`Out in the ${game.round === "Final" ? "final" : `${game.round.toLowerCase()}s`}`, <>Beaten by {opp(game.beatenBy)}</>]
-    : game?.kind === "champion" ? [`${mine.division} Division champions`, game.beat && <>Beat {opp(game.beat)} in the final</>]
-    : game ? [`Next: ${shortDate(game.date, false)}`, <>{game.round} vs {game.opponents.length
-        ? game.opponents.map((t, i) => <span key={t}>{i > 0 && (i === game.opponents.length - 1 ? " or " : ", ")}{opp(t)}</span>)
-        : game.opponentText ?? "to be decided"}</>]
-    : tournament ? [`Next: ${shortDate(tournament.date, false)}`, tournament.label.replace(/^RDL /, "")]
-    : !fixture || !date ? null
-    : "bye" in fixture ? [`Next: ${shortDate(date, false)}`, "Bye week"]
-    : [`Next: ${shortDate(date, false)}`, <>{fixture.home ? "Home to" : "Away at"} {opp(fixture.opponent)}</>];
-  // The whole box opens the team page (the name's link is stretched over it); the opponent's link sits on top.
+/** The team picked with "This is my team": its name, straight to its page. Nothing else (owner, 2026-12-22); the page has the rest. */
+function YourTeam({ mine }: { mine: TeamRef }) {
   return (
-    <div className="your-team">
-      <div className="your-team-link">
-        <span className="your-team-top">
-          <Link className="your-team-name your-team-go" to={teamPath(mine.division, mine.team)}>{mine.team}</Link>
-          <span className="your-team-label"><Star />Your team</span>
-        </span>
-        {next && (
-          <span className="your-team-now">
-            <span className="your-team-when">{next[0]}</span>
-            {next[1] && <span className="your-team-what">{next[1]}</span>}
-          </span>
-        )}
-        <span className="your-team-why">Change it on any team's page.</span>
-      </div>
-    </div>
+    <Link className="your-team quick-row" to={teamPath(mine.division, mine.team)}>
+      <Star />
+      <FitName name={mine.team} className="quick-name" />
+      <span className="quick-label">Your team</span>
+    </Link>
   );
 }
 

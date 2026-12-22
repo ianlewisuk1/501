@@ -519,24 +519,14 @@ html:has(.division-page), body:has(.division-page), html:has(.team-page), body:h
   background: var(--rule) center bottom / 100% 6px no-repeat; }
 
 /* Your team: the shortcut back for someone who has been here before. */
-.your-team { margin: clamp(8px, 1.6svh, 14px) 0 0; }
-.your-team-link {
-  position: relative; display: grid; gap: 0; padding: clamp(6px, 1.2svh, 12px) 16px; text-decoration: none;
-  border: 2px dashed rgb(var(--hi-rgb) / 0.7); border-radius: 14px;
-}
-.your-team-link:has(.your-team-go:hover) { background: rgb(var(--hi-rgb) / 0.07); }
-/* The team name's link covers the whole box; the opponent's link sits above it. */
-.your-team-go { text-decoration: none; }
-.your-team-go::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
-.your-team-opp { position: relative; z-index: 1; }
-/* Name on the left, "Your team" on the right of the same line, so the box says what it is without a line of its own. */
-.your-team-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.your-team-label { display: flex; flex: none; align-items: center; gap: 5px; color: var(--yellow); font-size: 1rem; line-height: 1.15; }
-.your-team-name { min-width: 0; }
-.your-team-why { margin-top: 2px; color: var(--chalk-2); font-size: 0.95rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.your-team-name { font: 700 clamp(1.5rem, 3.6svh, 1.9rem)/1.1 var(--sketch); color: var(--yellow); }
-.your-team-now { display: grid; font-size: 1.1rem; line-height: 1.25; }
-.your-team-when { color: var(--chalk-2); }
+/* Under it, the scorer in the same shape: icon, what it is, and a quiet word on the right. */
+.quick-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 48px; padding: 4px 14px; text-decoration: none; color: var(--chalk); border: 1.5px solid var(--chalk-line); border-radius: 12px; }
+.quick-row:hover { background: rgb(var(--ink-rgb) / 0.06); }
+.quick-row svg { width: 18px; height: 18px; color: var(--yellow); }
+.quick-name { display: block; min-width: 0; font: 700 1.35rem/1.2 var(--sketch); white-space: nowrap; overflow: hidden; }
+.quick-label { color: var(--chalk-2); font: 400 1rem/1.2 var(--hand); white-space: nowrap; }
+.your-team { margin: clamp(8px, 1.6svh, 14px) 0 0; border-color: var(--yellow); }
+.your-team .quick-name { color: var(--yellow); }
 
 .last-looked { margin: clamp(6px, 1.2svh, 12px) 0 0; text-align: center; font-size: 1.1rem; color: var(--chalk-2); }
 .last-looked a { color: var(--chalk); }
@@ -563,8 +553,6 @@ html:has(.division-page), body:has(.division-page), html:has(.team-page), body:h
 /* Short phones: the hint goes (the letters on the board say it), and the top tightens up. */
 @media (max-height: 700px) {
   .aim-hint { display: none; }
-  /* The "you picked this team" line goes to leave the board its room; the "Your team" label stays. */
-  .your-team-why { display: none; }
   .board-logo { width: clamp(44px, 9svh, 104px); }
   .last-looked { margin-top: 4px; }
 }
@@ -1408,39 +1396,31 @@ a.b-line:hover .b-name { text-decoration: underline; text-underline-offset: 3px;
 .share-row > .pb-regulars { gap: 6px; }
 .share-row > .pb-regulars .muted { font-size: 0.78rem; }
 
-/* ---- The RDL scorer link (`ScorerLink`): yellow, so it reads as the one thing to tap ---- */
-.scorer-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; text-decoration: none; white-space: nowrap;
-  font: 400 1.05rem var(--hand); color: var(--yellow); }
-.scorer-link svg { flex: none; }
-/* Phones: the lander's top left corner, the Light/Dark switch's twin on the other side. */
-.scorer-link.lander { position: absolute; z-index: 2; top: max(10px, env(safe-area-inset-top)); left: max(4px, env(safe-area-inset-left));
-  padding: 6px 12px; border: 1.5px solid var(--yellow); border-radius: 22px; }
-.scorer-link.lander:hover, .scorer-link.desk:hover { background: rgb(243 211 107 / 0.12); }
+/* ---- The RDL scorer link (`ScorerLink`) ---- */
+.scorer-link.desk, .scorer-link.bar { text-decoration: none; white-space: nowrap; color: var(--yellow); }
+.scorer-link.lander { margin-top: 8px; }
 .scorer-link.desk { display: none; }
-/* Site bar: short, before the Light/Dark icon. */
-.scorer-link.bar { flex: none; gap: 5px; margin-left: 6px; padding: 0 8px; border-radius: 22px; font-size: 1rem; }
+/* Site bar: a small icon over its words, so it says what it is even on a narrow phone. */
+.scorer-link.bar { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 44px; margin-left: 6px; padding: 0 4px; border-radius: 10px; font: 400 0.75rem/1.1 var(--hand); }
 .scorer-link.bar:hover { background: rgb(255 255 255 / 0.08); }
 :root[data-theme="light"] .scorer-link.bar { color: var(--yellow); }
 @media (min-width: 960px) {
-  /* Wide lander: the corner pill gives way to a button in the menu bar. */
+  /* Wide lander: the row gives way to a button in the menu bar. */
   .scorer-link.lander { display: none; }
-  main.lander .scorer-link.desk { display: inline-flex; align-self: center; padding: 4px 14px; min-height: 40px;
-    border: 1.5px solid var(--yellow); border-radius: 22px; }
+  main.lander .scorer-link.desk { display: inline-flex; align-items: center; align-self: center; gap: 6px; padding: 4px 12px; min-height: 40px;
+    font: 400 1.05rem var(--hand); border: 1.5px solid var(--yellow); border-radius: 22px; }
+  .scorer-link.desk:hover { background: rgb(243 211 107 / 0.12); }
+  .desk-menu { flex-shrink: 0; }
+  .nav-search { min-width: 6.5rem; }
 }
-/* Small phones: the site bar's trail needs the room, so just the target icon (still 44px to tap). */
-@media (max-width: 379px) {
-  .scorer-link.bar { width: 44px; padding: 0; margin-left: 2px; }
-  .scorer-link.bar span { display: none; }
+/* Smallest wide screens: the words alone, clear of the Light/Dark switch. */
+@media (min-width: 960px) and (max-width: 1023px) {
+  main.lander .scorer-link.desk { padding: 4px 9px; }
+  .scorer-link.desk svg { display: none; }
 }
-/* Wide lander: "Launch the scorer"; on narrower laptops just "Scorer", and the team search gives
-   up some width, so the division letters, search and button never overlap (checked 960 to 1920). */
-.scorer-short { display: none; }
-@media (min-width: 960px) and (max-width: 1919px) {
-  main.lander .scorer-link.desk { padding: 4px 10px; }
-  .scorer-long { display: none; }
-  .scorer-short { display: inline; }
-}
-@media (min-width: 960px) { .desk-menu { flex-shrink: 0; } .nav-search { min-width: 6.5rem; } }
+/* The narrow left column: "Your team" goes under the name, so a long name keeps its size. */
+.desk-rail .your-team { grid-template-columns: 20px minmax(0, 1fr); gap: 0 10px; padding: 8px 12px; }
+.desk-rail .your-team .quick-label { grid-column: 2; }
 /* The wide lander's menu bar stays black in light mode, so its scorer button keeps the dark board's yellow. */
 :root[data-theme="light"] main.lander .scorer-link.desk { color: #f3d36b; border-color: #f3d36b; }
 

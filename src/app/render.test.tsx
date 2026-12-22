@@ -81,14 +81,13 @@ describe("routes", () => {
     expect(html).not.toContain("Your team");
   });
 
-  it("gives a returning visitor their team, with this week's match, on a clean board", () => {
+  it("gives a returning visitor their team, on a clean board", () => {
     const html = renderToStaticMarkup(<Screen data={data} route={{ page: "home" }} myTeam={{ division: "C", team: "Area 501" }} />);
-    const mine = html.slice(html.indexOf('class="your-team"'), html.indexOf('class="aim"'));
+    const mine = html.slice(html.indexOf('your-team quick-row') - 60, html.indexOf('class="aim"'));
     expect(mine).toContain('href="/c/area-501"');
-    // Says what the box is, and names the next match: this issue's, or the week after once that night has passed.
-    expect(mine).toContain("Your team</span>");
-    expect(mine).toContain("Change it on any team&#x27;s page.");
-    expect(mine).toMatch(/Next: \w{3} \d+<\/span><span class=\"your-team-what\">(Home to|Away at) <a[^>]*>(Pints and Points|Menace 2 Sobriety)<\/a>/);
+    // Just the name and what it is (owner, 2026-12-22), then the scorer row saying what it does.
+    expect(mine.replace(/<[^>]+>/g, "")).toContain("Area 501Your teamKeep score301, 501, cricket");
+    expect(mine).not.toContain("Next:");
     expect(html).toContain('class="seg" aria-label="C Division, 8 teams"'); // nothing chalked in from last time
   });
 
@@ -376,8 +375,8 @@ describe("team page", () => {
       const bar = html.slice(html.indexOf('class="site-bar"'), html.indexOf("</nav>", html.indexOf('class="site-bar"')) + 900);
       expect(bar).toMatch(/<\/nav><a class="scorer-link bar" href="https:\/\/scorer.raleighdarts.com"[^>]*>.*?<\/a><button type="button" class="theme-toggle compact"[^>]*aria-label="Switch to light mode"/);
     }
-    // The lander links the scorer too: in its corner on phones and in the wide menu bar.
-    expect(at("/")).toContain('class="scorer-link lander" href="https://scorer.raleighdarts.com"');
+    // The lander links the scorer too: a row on phones and a button in the wide menu bar.
+    expect(at("/")).toContain('class="scorer-link lander quick-row" href="https://scorer.raleighdarts.com"');
     expect(at("/")).toContain('class="scorer-link desk" href="https://scorer.raleighdarts.com"');
     // The lander keeps its worded one.
     expect(at("/")).toMatch(/class="theme-toggle"[^>]*>.*<span>Light<\/span><\/button>/);
@@ -570,8 +569,6 @@ describe("tournament issue", () => {
     expect(team).toContain("At Upper Deck 1&amp;2");
     expect(team).toContain("Map (Apple)");
     expect(team).not.toContain("Pairings and venues come from the league");
-    const home = renderToStaticMarkup(<Screen data={noResults(full)} route={{ page: "home" }} myTeam={{ division: "C", team: "Area 501" }} />);
-    expect(home).toMatch(/Next: Nov 18<\/span><span class="your-team-what">Quarterfinal vs <span><a[^>]*href="\/c\/still-hump-n"[^>]*>Still Hump&#x27;N<\/a>/);
   });
 
   it("says a played round's result is still to come, with only the next round's date", () => {
@@ -586,8 +583,6 @@ describe("tournament issue", () => {
     expect(card).not.toContain("Brutha Ducks");
     expect(card).not.toContain("Break Time Billiards");
     expect(card).not.toMatch(/if they/i);
-    const home = renderToStaticMarkup(<Screen data={noResults(full)} route={{ page: "home" }} myTeam={{ division: "C", team: "Area 501" }} />);
-    expect(home).toMatch(/Awaiting result of<\/span><span class="your-team-what">Quarterfinal vs <a[^>]*>Still Hump&#x27;N<\/a><\/span>/);
   });
 
   it("moves on to the next round, or says who knocked them out, once a winner is entered", () => {
@@ -642,11 +637,10 @@ describe("tournament issue", () => {
     expect(bracket).not.toContain("Matches start at 7:00 pm");
     expect(c).not.toContain("week-pill");
     expect(plain(section(atFull("/b"), "bracket"))).toContain("Why So Serious?, champions,12The Kids who say &quot;Ni!&quot;12Won on the 1001");
-    // Team pages and the lander's box say who won it all, and who fell in the final.
+    // Team pages and the bracket say who won it all, and who fell in the final.
     expect(plain(section(atFull("/c/area-501"), "tonight"))).toContain("C Division championsBeat Darty Little Secrets in the final, 13–7");
     expect(plain(section(atFull("/c/darty-little-secrets"), "tonight"))).toContain("Out in the finalBeaten by Area 501");
     const home = renderToStaticMarkup(<Screen data={full} route={{ page: "home" }} myTeam={{ division: "C", team: "Area 501" }} />);
-    expect(plain(home)).toContain("C Division championsBeat Darty Little Secrets in the final");
     const champions = section(home, "champions-h");
     expect([...champions.matchAll(/team-name">([^<]+)</g)].map((m) => m[1].replace(/&#x27;/g, "'").replace(/&amp;/g, "&"))).toEqual([
       "The Inflationary Element", "Why So Serious?", "Area 501", "Point & Rally", "What's the Point?", "Nein Mark", "Sharky's Machine", "SofaKings",
