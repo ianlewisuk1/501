@@ -4,14 +4,15 @@
  * division's records. A team picked with "This is my team" is starred wherever it appears.
  */
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { Award, LeagueDivision, LeagueWeek, Match, PerfectThrow, Pick, SeasonEnd, Standing } from "../parser/types";
+import type { Award, LeagueDivision, LeagueWeek, Match, PerfectThrow, Pick, SeasonEnd, SeasonPick, Standing } from "../parser/types";
 import { Fold, SectionHead } from "./Fold";
 import { bracketView, divisionRounds, finalResult, scoreText, withBracketFile,  currentWeek, headlineStories, isFinal, resultsLabel, seasonLabel, teamForm, titleFeat, type BracketEntry, type BracketGame, type DivisionRound, type FinalResult } from "./league";
-import { shortDate, teamSlug, todayIso, withClinchedFirst, type DivisionPlayer } from "./model";
+import { playerKey } from "../parser/names";
+import { fmtPct, fmtWL, pct, shortDate, teamSlug, todayIso, withClinchedFirst, type DivisionPlayer } from "./model";
 import { playerHonors, type Honor } from "./honors";
 import { divisionPath, LEADERS_PATH, Link, teamPath } from "./route";
 import type { SeasonData } from "./store";
-import { PlayerBoard } from "./PlayerBoard";
+import { PlayerBoard, PlayerLine } from "./PlayerBoard";
 import { ShareButtons, ShareHead } from "./Share";
 import { Tabs } from "./Tabs";
 import { TeamText } from "./TeamText";
@@ -77,7 +78,7 @@ export function DivisionPage({ data, issue, division }: { data: SeasonData; issu
         },
         { id: "matches", label: "Matches", show: rounds.length > 0, body: <Matches rounds={rounds} now={issue.week} division={division} /> },
         { id: "leaderboard", label: "Players", show: players.length > 0, body: <Leaderboard week={issue.week} division={d} players={players} honors={(p) => playerHonors(issue, data.end, p.name, p.team)} /> },
-        { id: "records", label: "Records", show: hasRecords, body: <Records division={division} throws={throws} week={issue.week - 1} season={issue.season} end={data.end} /> },
+        { id: "records", label: "Records", show: hasRecords, body: <Records division={division} throws={throws} week={issue.week - 1} season={issue.season} end={data.end} honors={(p) => playerHonors(issue, data.end, p.name, p.team)} /> },
         ...(seasonOver ? [] : [bracketTab]),
       ]} />
       <footer className="muted small">
@@ -204,7 +205,7 @@ const joinNames = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0
  * standing records) first, then last week's hot darts in the same plain style, then the perfect
  * throws as tallies.
  */
-function Records({ division, throws, week, season, end }: { division: LeagueDivision; throws: PerfectThrow[]; week: number; season: string; end?: SeasonEnd }) {
+function Records({ division, throws, week, season, end, honors }: { division: LeagueDivision; throws: PerfectThrow[]; week: number; season: string; end?: SeasonEnd; honors: (p: DivisionPlayer) => Honor[] }) {
   const kinds = [...new Set(throws.map((t) => t.kind))];
   // The same feat by several players reads as one line: "4 ASPs" and everyone who threw it.
   const feats = [...new Set(division.hotDarts.map((h) => h.feat))].map((feat) => ({ feat, who: division.hotDarts.filter((h) => h.feat === feat) }));
@@ -278,9 +279,10 @@ function Records({ division, throws, week, season, end }: { division: LeagueDivi
         <section className="rec-section" aria-labelledby="rec-stars-h">
           <div className="share-row rec-head-row">
             <h2 id="rec-stars-h" className="rec-head">Kilt's Team of the Season</h2>
-            {share("Kilt's Team of the Season", "team-of-the-season", seasonLabel(season), <AllStarBoard end={end!} division={d} />)}
+            {share("Kilt's Team of the Season", "team-of-the-season", `${seasonLabel(season)}, regular season records`, <SeasonTeamBoard end={end!} division={d} />)}
           </div>
-          <AllStarBoard end={end!} division={d} />
+          <p className="tab-note">Regular season records. Tap a player for their whole season.</p>
+          <SeasonTeam end={end!} division={d} week={week} honors={honors} />
         </section>
       )}
     </>
@@ -356,18 +358,57 @@ function BeatBoard({ end, division }: { end: SeasonEnd; division: string }) {
 }
 
 /** The editor's team of the season (his "all-star team picks"), with his line on each player, A to Z as he lists them. */
-function AllStarBoard({ end, division }: { end: SeasonEnd; division: string }) {
+function SeasonTeamBoard({ end, division }: { end: SeasonEnd; division: string }) {
   return (
     <ul className="rec-board rec-stars">
-      {end.divisions.find((x) => x.division === division)!.teamOfSeason.map((p) => (
-        <li key={p.player}>
-          <span className="rec-holder">
-            <span className="rec-name">{p.player}</span>{" "}
-            <span className="rec-team" style={{ color: chalkFor(p.team) }}>{p.team}</span>
-          </span>
-          {p.note && <span className="rec-note">{p.note}</span>}
-        </li>
-      ))}
+      {seasonTeam(end, division).map(({ pick, player }) => <li key={pick.player}><PickCells pick={pick} player={player} /></li>)}
+    </ul>
+  );
+}
+
+/** Each pick with their own line in the season's final statistics. */
+function seasonTeam(end: SeasonEnd, division: string): { pick: SeasonPick; player: DivisionPlayer | undefined }[] {
+  const d = end.divisions.find((x) => x.division === division)!;
+  return d.teamOfSeason.map((pick) => {
+    const team = d.teams.find((t) => t.name === pick.team);
+    const player = team?.players.find((p) => playerKey(p.name) === playerKey(pick.player));
+    return { pick, player: player && team && { ...player, team: team.name, code: team.code } };
+  });
+}
+
+/** A pick's name, team, season record and win %, and Kilt's line on them. */
+function PickCells({ pick, player }: { pick: SeasonPick; player: DivisionPlayer | undefined }) {
+  return (
+    <>
+      <span className="pick-who">
+        <span className="rec-name">{pick.player}</span>{" "}
+        <span className="rec-team" style={{ color: chalkFor(pick.team) }}>{pick.team}</span>
+      </span>
+      {player && <span className="pick-rec">{fmtWL(player.total)} <b>{fmtPct(pct(player.total))}</b></span>}
+      {pick.note && <span className="rec-note">{pick.note}</span>}
+    </>
+  );
+}
+
+/** The same board on the page: tapping a pick opens their whole season, as on the Players tab. One at a time. */
+function SeasonTeam({ end, division, week, honors }: { end: SeasonEnd; division: string; week: number; honors: (p: DivisionPlayer) => Honor[] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <ul className="rec-stars pick-list">
+      {seasonTeam(end, division).map(({ pick, player }) => {
+        const isOpen = open === pick.player;
+        if (!player) return <li key={pick.player}><div className="pick-row"><PickCells pick={pick} player={player} /></div></li>;
+        return (
+          <li key={pick.player} className={isOpen ? "open" : undefined}>
+            <button type="button" className="pick-row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : pick.player)}>
+              <PickCells pick={pick} player={player} />
+              <Chevron open={isOpen} />
+            </button>
+            {/* The heading already says team of the season. */}
+            {isOpen && <PlayerLine p={player} week={week} honors={honors(player).filter((h) => h.kind !== "team-of-the-season")} />}
+          </li>
+        );
+      })}
     </ul>
   );
 }

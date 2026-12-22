@@ -1456,3 +1456,21 @@ a.b-line:hover .b-name { text-decoration: underline; text-underline-offset: 3px;
   .pb-chips { gap: 5px; }
   .pb-chip { padding-left: 8px; padding-right: 8px; font-size: 0.92rem; }
 }
+
+/* Kilt's Team of the Season: each pick's record on the row, their whole season opening under it. */
+.pick-list { list-style: none; margin: 0; padding: 0; }
+.pick-list > li { border-bottom: 1px solid var(--chalk-faint); }
+.pick-list > li:last-child { border-bottom: 0; }
+.pick-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 1.1rem; gap: 2px 10px; align-items: baseline; width: 100%; min-height: 54px; padding: 10px 0; font: inherit; color: var(--chalk); text-align: left; background: none; border: 0; }
+button.pick-row { cursor: pointer; }
+button.pick-row:hover, .pick-list > li.open { background: rgb(var(--ink-rgb) / 0.05); }
+.pick-row .ladder-chev { grid-column: 3; grid-row: 1; justify-self: end; align-self: center; }
+.pick-row .rec-note { grid-column: 1 / -1; }
+.pick-who { min-width: 0; }
+.pick-rec { font-variant-numeric: tabular-nums; color: var(--chalk-2); white-space: nowrap; }
+.pick-rec b { color: var(--chalk); }
+.pick-list .pl { padding-left: 0; padding-right: 0; }
+.share-card .rec-stars li { grid-template-columns: minmax(0, 1fr) auto; }
+.share-card .rec-stars .rec-note { grid-column: 1 / -1; }
+.pick-row .rec-team { display: block; line-height: 1.2; }
+.pick-list > li { margin: 0 -8px; padding: 0 8px; }

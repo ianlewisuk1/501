@@ -230,7 +230,7 @@ function Honors({ list }: { list: Honor[] }) {
 const playedLine = (p: DivisionPlayer) => `${p.gamesPlayed} games in ${p.matchesPlayed} ${p.matchesPlayed === 1 ? "match" : "matches"}`;
 
 /** Everything the newsletter has on one player, opened under their row, with a share for it. */
-function PlayerLine({ p, week, honors, teamView = false }: { p: DivisionPlayer; week: number; honors: Honor[]; teamView?: boolean }) {
+export function PlayerLine({ p, week, honors, teamView = false }: { p: DivisionPlayer; week: number; honors: Honor[]; teamView?: boolean }) {
   const division = divisionOf(p);
   return (
     <div className="pl">

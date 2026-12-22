@@ -659,6 +659,12 @@ describe("tournament issue", () => {
     const picks = section(c, "rec-stars-h");
     expect(picks).toContain("Kilt&#x27;s Team of the Season");
     expect(picks.match(/<li>/g)).toHaveLength(8);
+    // Each pick has a record on the row and opens to the whole season.
+    expect(plain(picks)).toContain("Ian Lewis Area 50140–5 89%");
+    for (const { division } of full.end!.divisions) {
+      const s = section(atFull(`/${division.toLowerCase()}`), "rec-stars-h");
+      expect([division, s.match(/aria-expanded="false"/g)?.length]).toEqual([division, 8]);
+    }
     // "All-star" always means the points: never the editor's lineup, and never on its own.
     for (const html of [c, atFull("/c/area-501"), atFull("/leaders")]) expect(plain(html)).not.toMatch(/all-?stars?(?!\s*points)/i);
     expect(plain(section(c, "rec-beat-h"))).toContain("Ian Lewis26–1Lost to Olivia Mathews 301, week 3");
