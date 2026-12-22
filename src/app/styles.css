@@ -816,7 +816,9 @@ footer a { color: inherit; text-decoration: underline; text-decoration-color: va
   .rec-throwers { grid-template-columns: 1fr; gap: 4px; }
 }
 @media (max-width: 380px) {
-  .rec-board li { grid-template-columns: 5.2rem minmax(0, 1fr); }
+  .rec-board li { grid-template-columns: 6rem minmax(0, 1fr); }
+  /* Small enough that the longest feats ("24-Dart DCkt") stay clear of the names. */
+  .rec-hot .rec-val { font-size: 1.25rem; }
 }
 /* Trophy darts: the category is the row's heading, in the accent colour, so the one you want is
    easy to find down the left edge; its value sits at the right of the same line, holders below. */

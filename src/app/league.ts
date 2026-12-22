@@ -477,8 +477,11 @@ const first = (view: BracketView, team: string): number | null =>
 
 const sameName = (a: string, b: string) => norm(a) === norm(b);
 
-/** Hot dart feats in title case: "15-dart 301" reads "15-Dart 301" ("8m" and "ASPs" stay as printed). */
-export const titleFeat = (feat: string) => feat.replace(/(^|[\s\-(,])([a-z])/g, (_, before: string, c: string) => before + c.toUpperCase());
+/**
+ * Hot dart feats in title case: "15-dart 301" reads "15-Dart 301" ("8m" and "ASPs" stay as printed).
+ * Notes in brackets are dropped, like which darts made the 8 marks: "8m (trip,trip,Dbull)" reads "8m" (owner, 2026-12-22).
+ */
+export const titleFeat = (feat: string) => feat.replace(/\s*\([^)]*\)/g, "").replace(/(^|[\s\-(,])([a-z])/g, (_, before: string, c: string) => before + c.toUpperCase());
 
 /** One played week of a team's season, as the standings' form strip shows it. */
 export type FormNight =

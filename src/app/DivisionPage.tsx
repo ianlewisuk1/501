@@ -208,7 +208,7 @@ const joinNames = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0
 function Records({ division, throws, week, season, end, honors }: { division: LeagueDivision; throws: PerfectThrow[]; week: number; season: string; end?: SeasonEnd; honors: (p: DivisionPlayer) => Honor[] }) {
   const kinds = [...new Set(throws.map((t) => t.kind))];
   // The same feat by several players reads as one line: "4 ASPs" and everyone who threw it.
-  const feats = [...new Set(division.hotDarts.map((h) => h.feat))].map((feat) => ({ feat, who: division.hotDarts.filter((h) => h.feat === feat) }));
+  const feats = [...new Set(division.hotDarts.map((h) => titleFeat(h.feat)))].map((feat) => ({ feat, who: division.hotDarts.filter((h) => titleFeat(h.feat) === feat) }));
   const d = division.division;
   // Once the banquet issue is out: the season's awards, the tournament's perfect throws and Kilt's team of the season.
   const last = end?.divisions.find((x) => x.division === d);
@@ -440,7 +440,7 @@ function HotBoard({ feats }: { feats: { feat: string; who: LeagueDivision["hotDa
     <ul className="rec-board rec-hot">
       {feats.map(({ feat, who }) => (
         <li key={feat}>
-          <span className="rec-val">{titleFeat(feat)}</span>
+          <span className="rec-val">{feat}</span>
           <span className="rec-body">
             {who.map((h, j) => (
               <span key={j} className="rec-holder">
