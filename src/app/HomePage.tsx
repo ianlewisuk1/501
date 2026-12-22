@@ -11,7 +11,7 @@ import type { LeagueWeek } from "../parser/types";
 import { ChalkTitle } from "./ChalkTitle";
 import { allFinals, divisionIn, headlineStories, isFinal, matchWinner, seasonLabel, teamHistory, scoreText, tournamentMatch, weekLabel, type FinalResult } from "./league";
 import { addDays, nextTournament, shortDate, todayIso } from "./model";
-import { divisionPath, Link, navigate, teamPath } from "./route";
+import { divisionPath, LEADERS_PATH, Link, navigate, teamPath } from "./route";
 import type { SeasonData } from "./store";
 import { sameTeam, type TeamRef } from "./myTeam";
 import { chalkFor, useBlackStatusBar } from "./ui";
@@ -45,6 +45,7 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
             Last looked at <Link to={teamPath(last.division, last.team)}>{last.team}</Link>
           </p>
         )}
+        <LeadersLink issue={issue} />
         <KeyDates dates={data?.schedule?.season === issue.season ? data.schedule.keyDates : []} />
         <ViewCount />
       </aside>
@@ -80,6 +81,7 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
       </div>
 
       <FindTeam issue={issue} />
+      <LeadersLink issue={issue} />
 
       {finals.length > 0 && <Champions finals={finals} season={issue.season} />}
 
@@ -701,6 +703,10 @@ function ViewCount() {
     </>
   );
 }
+
+/** The way to the league-wide player rankings, once there are stats to rank. */
+const LeadersLink = ({ issue }: { issue: LeagueWeek }) => issue.divisions.some((d) => d.teams.length)
+  ? <p className="leaders-link"><Link to={LEADERS_PATH}>League leaders, every division together</Link></p> : null;
 
 /** Tournaments and the banquet, written along the bottom of the board. Past dates drop off. */
 function KeyDates({ dates }: { dates: { date: string; label: string }[] }) {

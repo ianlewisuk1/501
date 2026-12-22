@@ -9,12 +9,12 @@
  */
 import type * as XLSX from "xlsx";
 import { parseBrackets } from "./bracket";
-import { norm } from "./names";
+import { firstLast, norm } from "./names";
 import { divisionTeams } from "./page10";
 import { divisionRecords, tournamentThrows, seasonThrows, type DivisionNames } from "./records";
 import { resolveTeam } from "./resolve";
 import { round4, Sheet, str } from "./sheet";
-import type { AllStarPick, Award, Bracket, SeasonAwards, SeasonEnd, Standing } from "./types";
+import type { SeasonPick, Award, BeatenBy, Bracket, SeasonAwards, SeasonEnd, Standing } from "./types";
 
 const SHEET = /^(\w+?)-Banq-Pg\d+$/;
 
@@ -87,12 +87,12 @@ function winners(pg1: Sheet): Map<string, { champion: string; score: string; tex
 function awards(ws: Sheet, teamsOf: (d: string) => string[]): Map<string, Omit<SeasonAwards, "mvp">> {
   const out = new Map<string, Omit<SeasonAwards, "mvp">>();
   const of = (d: string) => {
-    if (!out.has(d)) out.set(d, { singles: [], allStar: [], womenSingles: [], womenAllStar: [] });
+    if (!out.has(d)) out.set(d, { singles: [], allStarPoints: [], womenSingles: [], womenAllStarPoints: [] });
     return out.get(d)!;
   };
   const end = ws.findRow("A", (v) => /^the players who beat/i.test(str(v))) ?? ws.maxRow + 1;
   for (const [head, player, team, a, b, c, open, women] of [
-    ["B", "C", "D", "E", "F", "G", "singles", "womenSingles"], ["K", "L", "M", "N", "O", "P", "allStar", "womenAllStar"],
+    ["B", "C", "D", "E", "F", "G", "singles", "womenSingles"], ["K", "L", "M", "N", "O", "P", "allStarPoints", "womenAllStarPoints"],
   ] as const) {
     let into: { list: Award[]; division: string } | null = null;
     for (let r = 1; r < end; r++) {
@@ -116,10 +116,37 @@ function awards(ws: Sheet, teamsOf: (d: string) => string[]): Map<string, Omit<S
   return out;
 }
 
+/**
+ * Page 6's "The players who beat the singles %-age winners": a question naming the winner, then who
+ * beat them "in 301:" and "in cricket:", with weeks. It runs down column A, and the last answer
+ * carries on at the foot of the right-hand column (J, wrapping into P).
+ */
+function beatTheBest(ws: Sheet, teamsOf: (d: string) => string[]): Map<string, { player: string; team: string; by: BeatenBy[] }[]> {
+  const out = new Map<string, { player: string; team: string; by: BeatenBy[] }[]>();
+  const start = ws.findRow("A", (v) => /^the players who beat/i.test(str(v)));
+  if (!start) return out;
+  const left: string[] = [];
+  const right: string[] = [];
+  for (let r = start + 1; r <= ws.maxRow; r++) {
+    const a = str(ws.get("A", r));
+    if (!/^Page \d+$/.test(a.trim())) left.push(a);
+    const j = str(ws.get("J", r));
+    if (right.length || /^\s*in (301|cricket):/.test(j)) right.push(j, str(ws.get("P", r)));
+  }
+  const text = [...left, ...right].join(" ").replace(/\s+/g, " ");
+  for (const m of text.matchAll(/Who beat (.+?) of (.+?) in ([A-Z]) division\?(.*?)(?=Who beat |$)/g)) {
+    const by = [...m[4].matchAll(/in (301|cricket):(.*?)(?=in (?:301|cricket):|$)/g)].flatMap((g) =>
+      [...g[2].matchAll(/([^,()]+?) \(wk\.\s*(\d+)\)/g)].map((x) => ({ game: g[1] as BeatenBy["game"], player: x[1].trim(), week: Number(x[2]) })));
+    if (!out.has(m[3])) out.set(m[3], []);
+    out.get(m[3])!.push({ player: m[1], team: resolveTeam(m[2], teamsOf(m[3])) ?? m[2], by });
+  }
+  return out;
+}
+
 /** Page 9: the editor's MVPs and all-star teams, with his line on each player. */
 function editorsPicks(ws: Sheet, teamsOf: (d: string) => string[]) {
   const mvps = new Map<string, { player: string; team: string }>();
-  const allStars = new Map<string, AllStarPick[]>();
+  const teamOfSeason = new Map<string, SeasonPick[]>();
   let leagueMvp: SeasonEnd["leagueMvp"] = null;
   const end = ws.findRow("A", (v) => norm(v) === "quick stat tidbits") ?? ws.maxRow + 1;
   for (const [a, b, c] of [["A", "B", "C"], ["F", "G", "H"]] as const) {
@@ -133,13 +160,42 @@ function editorsPicks(ws: Sheet, teamsOf: (d: string) => string[]) {
       const head = first.match(/^"([A-Z])" Division$/);
       if (mvp && second) mvps.set(mvp[1], { player: second, team: resolveTeam(third, teamsOf(mvp[1])) ?? third });
       else if (all) leagueMvp = { player: all[1], team: all[2].trim() };
-      else if (head) allStars.set(division = head[1], []);
+      else if (head) teamOfSeason.set(division = head[1], []);
       else if (division && first && second) {
-        allStars.get(division)!.push({ player: first, team: resolveTeam(second, teamsOf(division)) ?? second, note: third });
+        teamOfSeason.get(division)!.push({ player: first, team: resolveTeam(second, teamsOf(division)) ?? second, note: third });
       }
     }
   }
-  return { mvps, allStars, leagueMvp };
+  return { mvps, teamOfSeason, leagueMvp };
+}
+
+/** A line of the printed leaderboards (pages 22 to 31), only used to check our own figures. */
+export interface PrintedLine { table: string; code: string; player: string | null; a: number; b: number }
+
+/**
+ * The league-wide player tables (pages 26 to 29) and the team tables (30 and 31): two a page, each
+ * with its title over the name column, then name, team code, two counts and the figure.
+ */
+export function printedLeaders(wb: XLSX.WorkBook): PrintedLine[] {
+  const out: PrintedLine[] = [];
+  for (const n of wb.SheetNames) {
+    const ws = new Sheet(wb.Sheets[n]);
+    if (!/League-Wide|\(League-wide\)|\(by team\)/i.test(str(ws.get("C", 1)))) continue;
+    for (const [name, team, a, b] of [["C", "D", "E", "F"], ["L", "M", "N", "O"]] as const) {
+      let table = "";
+      for (let r = 2; r <= ws.maxRow; r++) {
+        const text = str(ws.get(name, r)).trim();
+        if (/(Percentages?|Averages)$/.test(text)) { table = text.replace(/s$/, ""); continue; }
+        const x = ws.get(a, r), y = ws.get(b, r);
+        if (!table || typeof x !== "number" || typeof y !== "number") continue;
+        const asTeam = text.match(/^([A-Z]\d+)\//);
+        const code = str(ws.get(team, r)).match(/^([A-Z]\d+)\//);
+        if (asTeam) out.push({ table, code: asTeam[1], player: null, a: x, b: y });
+        else if (code && text.includes(",")) out.push({ table, code: code[1], player: firstLast(text), a: x, b: y });
+      }
+    }
+  }
+  return out;
 }
 
 /** What the season's last newsletter says, plus the parts only used to check it (standings, bracket). */
@@ -171,7 +227,9 @@ export function parseBanquet(wb: XLSX.WorkBook): { end: SeasonEnd; standings: Ma
   const darts = find("trophy darts", /TROPHY DART AWARDS/i);
   const records = divisionRecords(darts, names, year);
   const won = winners(pg1);
-  const given = awards(find("awards", /Individual Season-Long Awards/i), teamsOf);
+  const awardsPage = find("awards", /Individual Season-Long Awards/i);
+  const given = awards(awardsPage, teamsOf);
+  const beaten = beatTheBest(awardsPage, teamsOf);
   const picks = editorsPicks(find("all-star picks", /ALL-STAR TEAM PICKS/i), teamsOf);
   const end: SeasonEnd = {
     season, ...info,
@@ -180,7 +238,8 @@ export function parseBanquet(wb: XLSX.WorkBook): { end: SeasonEnd; standings: Ma
       division: d,
       final: { ...won.get(d)!, champion: resolveTeam(won.get(d)!.champion, teamsOf(d)) ?? won.get(d)!.champion },
       awards: { ...given.get(d)!, mvp: picks.mvps.get(d) ?? null },
-      allStars: picks.allStars.get(d) ?? [],
+      teamOfSeason: picks.teamOfSeason.get(d) ?? [],
+      beatTheBest: beaten.get(d) ?? [],
       teams: stats.get(d)!,
       records: records.get(d) ?? [],
     })),

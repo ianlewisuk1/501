@@ -9,6 +9,7 @@ import {
   breakingNews, buildFixtures, nextTournament, fmtPct, fmtWL, isIOS, mapsUrl, mapsUrls, pct, scoutReport, shortDate, readableMapsUrls, teamTotals, todayIso,
   type DivisionPlayer, type FixtureRow, type ScoutRow,
 } from "./model";
+import { playerHonors, type Honor } from "./honors";
 import { divisionPath, Link, teamPath } from "./route";
 import type { SeasonData } from "./store";
 import { pickTeam, sameTeam, useMyTeams } from "./myTeam";
@@ -56,12 +57,12 @@ export function TeamPage({ data, week, history }: { data: SeasonData; week: Team
           : <Tournament next={nextTournament(data.schedule?.season === week.season ? data.schedule : undefined, today)}
               game={cup} week={week} today={today} venues={data.venues} />}
         <Tabs label="Team sections" tabs={[
-          { id: "players", label: "Players", show: week.players.length > 0, body: <Players week={week} /> },
+          { id: "players", label: "Players", show: week.players.length > 0, body: <Players week={week} honors={(p) => playerHonors(data.issues.at(-1)!, data.end, p.name, p.team)} /> },
           { id: "form", label: "Form", show: week.players.length > 0, body: <PerformanceChart current={week} divisions={divisions} /> },
           { id: "opponent", label: "Opponent", show: !!scout?.rows.length, body: <Scouting week={week} fixture={current} divisions={divisions} /> },
           { id: "fixtures", label: "Fixtures", show: fixtures.length > 0, body: <Fixtures rows={fixtures} maps={maps} names={week.standings.map((s) => s.team)} shorts={shorts} division={division} expanded /> },
           { id: "info", label: "Info", show: true, body: <TeamInfo week={week} rows={fixtures} venues={data.venues}
-              seasonWeeks={teamSchedule?.weeks.length ?? null} tournament={cup} today={today} /> },
+              seasonWeeks={teamSchedule?.weeks.length ?? null} tournament={cup} today={today} issue={data.issues.at(-1)!} end={data.end} /> },
         ]} />
         <footer className="muted small">
           <NewsletterLink />
@@ -399,7 +400,7 @@ function Fixtures({ rows, maps, names, shorts, division, expanded = false }: {
   );
 }
 
-function Players({ week }: { week: TeamWeek }) {
+function Players({ week, honors }: { week: TeamWeek; honors: (p: DivisionPlayer) => Honor[] }) {
   const team = teamTotals(week.players);
   // The same list as the division's Players tab (2026-11-20, owner), for this team's players only.
   const players = useMemo<DivisionPlayer[]>(() => week.players.map((p) => ({ ...p, team: week.team.name, code: week.team.code })), [week]);
@@ -408,7 +409,7 @@ function Players({ week }: { week: TeamWeek }) {
       <SectionHead id="players" title="Players" detail={`Through week ${week.week - 1}. Tap a player for their whole season.`} />
       <Fold show="Show player stats" hide="Hide player stats"
         summary={<>{week.players.length} players. The team is {fmtWL(team.total)} in games, {fmtPct(pct(team.total))} won.</>}>
-        <PlayerBoard division={week.team.division} players={players} mine={null} week={week.week} team={week.team.name} />
+        <PlayerBoard division={week.team.division} players={players} mine={null} week={week.week} team={week.team.name} honors={honors} />
       </Fold>
     </section>
   );

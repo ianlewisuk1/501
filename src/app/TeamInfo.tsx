@@ -4,13 +4,15 @@
  * (place, record, the tournament), and its top three players in each game and in all-star points per game. Laid out photo first so
  * it doesn't read like the match card above the tabs.
  */
-import type { Standing, TeamWeek } from "../parser/types";
+import type { LeagueWeek, SeasonEnd, Standing, TeamWeek } from "../parser/types";
 import { resolveVenue, type Venue } from "../parser/venueMatch";
 import { norm } from "../parser/names";
 import { PHOTOS_ON } from "../photos/core";
 import { BarPhoto } from "./BarPhoto";
+import { honorText, playerHonors } from "./honors";
+import { teamStatLines } from "./teamStats";
 import { isFinal, type TournamentState } from "./league";
-import { mapsUrls, shortDate, type FixtureRow } from "./model";
+import { fmtPct, mapsUrls, shortDate, type FixtureRow } from "./model";
 import { Link, teamPath } from "./route";
 import { ClinchBadge, ordinal } from "./ui";
 import barWebsites from "../../data/bar-websites.json";
@@ -45,9 +47,9 @@ export function homeBar(rows: FixtureRow[], venues: Venue[] | undefined): Venue 
   return [...counts.values()].sort((a, b) => b.n - a.n)[0]?.venue ?? null;
 }
 
-export function TeamInfo({ week, rows, venues, seasonWeeks, tournament, today }: {
+export function TeamInfo({ week, rows, venues, seasonWeeks, tournament, today, issue, end }: {
   week: TeamWeek; rows: FixtureRow[]; venues: Venue[] | undefined;
-  seasonWeeks: number | null; tournament: TournamentState | null; today: string;
+  seasonWeeks: number | null; tournament: TournamentState | null; today: string; issue: LeagueWeek; end: SeasonEnd | undefined;
 }) {
   const team = week.team.name;
   const bar = homeBar(rows, venues);
@@ -57,6 +59,8 @@ export function TeamInfo({ week, rows, venues, seasonWeeks, tournament, today }:
     <div className="team-info">
       {bar && <HomeBar bar={bar} nights={homeNights} />}
       {me && <Season me={me} week={week} seasonWeeks={seasonWeeks} tournament={tournament} />}
+      <TeamStats week={week} issue={issue} />
+      <Honors week={week} issue={issue} end={end} />
       <TopPlayers week={week} />
     </div>
   );
@@ -118,6 +122,45 @@ function Season({ me, week, seasonWeeks, tournament }: { me: Standing; week: Tea
       </p>
       <p className="muted">{me.points} points, {final ? "final standings" : `through week ${through}${seasonWeeks ? ` of ${seasonWeeks}` : ""}`}</p>
       {cup && <p className="ti-cup">Tournament: {cup}</p>}
+    </section>
+  );
+}
+
+/** The whole team's rates, each with its place in the division and the league. */
+function TeamStats({ week, issue }: { week: TeamWeek; issue: LeagueWeek }) {
+  const lines = teamStatLines(issue, week.team.division, week.team.name);
+  if (!lines.length) return null;
+  return (
+    <section className="ti-section" aria-labelledby="ti-stats">
+      <h3 id="ti-stats" className="ti-head">Team Stats <span className="muted">through week {week.week - 1}</span></h3>
+      <ul className="ti-stats">
+        {lines.map((s) => (
+          <li key={s.label}>
+            <span className="ti-stat-name">{s.label}</span>
+            <span className="ti-stat-val">{s.kind === "pct" ? fmtPct(s.value) : s.value.toFixed(2)}</span>
+            <span className="muted">{ordinal(s.inDivision)} in {week.team.division}, {ordinal(s.inLeague)} in the league</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Everything its players won this season, player by player; hidden when there's nothing. */
+function Honors({ week, issue, end }: { week: TeamWeek; issue: LeagueWeek; end: SeasonEnd | undefined }) {
+  const rows = week.players.map((p) => ({ name: p.name, honors: playerHonors(issue, end, p.name, week.team.name) })).filter((r) => r.honors.length);
+  if (!rows.length) return null;
+  return (
+    <section className="ti-section" aria-labelledby="ti-honors">
+      <h3 id="ti-honors" className="ti-head">Season Honors</h3>
+      <ul className="ti-honors">
+        {rows.map((r) => (
+          <li key={r.name}>
+            <p className="rec-name">{r.name}</p>
+            <ul>{r.honors.map((h) => <li key={h.kind + h.label}>{honorText(h)}</li>)}</ul>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

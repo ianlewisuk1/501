@@ -9,6 +9,7 @@
 import { useState } from "react";
 import type { WL } from "../parser/types";
 import { fmtPct, fmtWL, pct, type DivisionPlayer } from "./model";
+import { honorText, type Honor } from "./honors";
 import { Link, teamPath } from "./route";
 import { ShareButtons, ShareHead } from "./Share";
 import { Chevron } from "./ui";
@@ -34,7 +35,7 @@ export const CATEGORIES: Category[] = [
   wlCat("d501", "501", (p) => p.doubles501),
   wlCat("sCricket", "Singles cricket", (p) => p.singlesCricket),
   wlCat("dCricket", "Doubles cricket", (p) => p.doublesCricket),
-  { key: "asp", label: "All-star", games: (p) => p.gamesPlayed },
+  { key: "asp", label: "All-star points", games: (p) => p.gamesPlayed },
 ];
 
 /**
@@ -51,14 +52,20 @@ const TOP = 25;
 /** How many players a shared leaderboard picture shows. */
 const SHARE_TOP = 10;
 
+/** A player's division, from their team's code ("C6"). */
+const divisionOf = (p: DivisionPlayer) => p.code[0];
+
 /** What the list is ranked by, in words: "Overall win %", "All-star points per game". */
 const rankedBy = (c: Category) => (c.wl ? `${c.label} win %` : "All-star points per game");
 
 /**
  * `team`: one team's players only (its team page), with a team total at the foot (of everyone, regulars
- * or not), and no team name under each player.
+ * or not), and no team name under each player. `division` null: the whole league, each player's
+ * division beside their team, and "regulars" judged within their own division (some play 12 weeks, some 14).
  */
-export function PlayerBoard({ division, players, mine, week, team }: { division: string; players: DivisionPlayer[]; mine: string | null; week: number; team?: string }) {
+export function PlayerBoard({ division, players, mine, week, team, honors }: {
+  division: string | null; players: DivisionPlayer[]; mine: string | null; week: number; team?: string; honors: (p: DivisionPlayer) => Honor[];
+}) {
   const [catKey, setCatKey] = useState("total");
   const [regulars, setRegulars] = useState(true);
   const [everyone, setEveryone] = useState(false);
@@ -66,8 +73,9 @@ export function PlayerBoard({ division, players, mine, week, team }: { division:
   const cat = CATEGORIES.find((c) => c.key === catKey)!;
 
   const played = players.filter((p) => cat.games(p) > 0);
-  const busiest = Math.max(0, ...played.map(cat.games));
-  const pool = regulars ? played.filter((p) => cat.games(p) * 2 > busiest) : played;
+  const busiest = new Map<string, number>();
+  for (const p of played) busiest.set(divisionOf(p), Math.max(busiest.get(divisionOf(p)) ?? 0, cat.games(p)));
+  const pool = regulars ? played.filter((p) => cat.games(p) * 2 > busiest.get(divisionOf(p))!) : played;
   const rows = [...pool].sort((a, b) => score(cat, b) - score(cat, a) || a.name.localeCompare(b.name));
   // The same record (or average) shares a place; the next one skips (1st, 2nd, 2nd, 4th).
   const places = rows.map((_, i) => i);
@@ -79,7 +87,7 @@ export function PlayerBoard({ division, players, mine, week, team }: { division:
   const seen = new Set<string>();
   for (const p of players) if (!seen.has(p.code)) { seen.add(p.code); captains.add(idOf(p)); }
   const shareRows = team ? rows : rows.slice(0, SHARE_TOP);
-  const shareTitle = team ? `${team} Players` : `${division} Division Top ${SHARE_TOP}`;
+  const shareTitle = team ? `${team} Players` : division ? `${division} Division Top ${SHARE_TOP}` : `RDL Top ${SHARE_TOP}`;
 
   return (
     <div className="pboard">
@@ -95,14 +103,14 @@ export function PlayerBoard({ division, players, mine, week, team }: { division:
           <span>Regulars only <span className="muted">(&gt;50% games played)</span></span>
         </label>
         <ShareButtons title={`${shareTitle}, ${rankedBy(cat).toLowerCase()}`}
-          filename={`rdl-${team ? team.toLowerCase().replace(/[^a-z0-9]+/g, "-") : `${division.toLowerCase()}-top-${SHARE_TOP}`}-${cat.key}.png`}
+          filename={`rdl-${team ? team.toLowerCase().replace(/[^a-z0-9]+/g, "-") : `${division?.toLowerCase() ?? "league"}-top-${SHARE_TOP}`}-${cat.key}.png`}
           version={`${division}-${team ?? ""}-${week}-${cat.key}-${regulars}`}
           card={<>
             <ShareHead title={shareTitle} detail={`${team ? `${division} Division, ` : ""}${rankedBy(cat)}, through week ${week - 1}${regulars ? ", regulars only" : ""}`} />
             <Head cat={cat} still />
             <ol className="pb-list">
               {shareRows.map((p, i) => (
-                <li key={idOf(p)} className="pb-item"><div className="pb-row"><Cells p={p} place={places[i]} cat={cat} rows={rows} captain={captains.has(idOf(p))} hideTeam={!!team} /></div></li>
+                <li key={idOf(p)} className="pb-item"><div className="pb-row"><Cells p={p} place={places[i]} cat={cat} rows={rows} captain={captains.has(idOf(p))} hideTeam={!!team} showDivision={!division} /></div></li>
               ))}
             </ol>
             {team && <TeamTotal players={players} cat={cat} />}
@@ -117,10 +125,10 @@ export function PlayerBoard({ division, players, mine, week, team }: { division:
           return (
             <li key={id} className={`pb-item${p.team === mine ? " mine" : ""}${isOpen ? " open" : ""}`}>
               <button type="button" className="pb-row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : id)}>
-                <Cells p={p} place={places[i]} cat={cat} rows={rows} captain={captains.has(idOf(p))} hideTeam={!!team} />
+                <Cells p={p} place={places[i]} cat={cat} rows={rows} captain={captains.has(idOf(p))} hideTeam={!!team} showDivision={!division} />
                 <Chevron open={isOpen} />
               </button>
-              {isOpen && <PlayerLine p={p} division={division} week={week} teamView={!!team} />}
+              {isOpen && <PlayerLine p={p} week={week} teamView={!!team} honors={honors(p)} />}
             </li>
           );
         })}
@@ -145,8 +153,8 @@ function Head({ cat, still = false }: { cat: Category; still?: boolean }) {
 }
 
 /** One player's place, name and team, record and win % (or all-star points and average) with its bar. */
-function Cells({ p, place, cat, rows, captain = false, hideTeam = false }: {
-  p: DivisionPlayer; place: number; cat: Category; rows: DivisionPlayer[]; captain?: boolean; hideTeam?: boolean;
+function Cells({ p, place, cat, rows, captain = false, hideTeam = false, showDivision = false }: {
+  p: DivisionPlayer; place: number; cat: Category; rows: DivisionPlayer[]; captain?: boolean; hideTeam?: boolean; showDivision?: boolean;
 }) {
   const r = cat.wl?.(p);
   const value = r ? pct(r) : p.aspAverage;
@@ -157,7 +165,7 @@ function Cells({ p, place, cat, rows, captain = false, hideTeam = false }: {
       <span className="pb-rank">{place + 1}</span>
       <span className="pb-who">
         <span className="pb-name">{p.name}{captain && <> <abbr className="captain" title="Captain">(C)</abbr></>}</span>
-        {!hideTeam && <span className="pb-team">{p.team}</span>}
+        {!hideTeam && <span className="pb-team">{showDivision && `${divisionOf(p)} Division, `}{p.team}</span>}
       </span>
       <span className="pb-rec">{r ? fmtWL(r) : p.allStarPoints}</span>
       <span className="pb-val">
@@ -208,13 +216,26 @@ function LineGrid({ p }: { p: DivisionPlayer }) {
   );
 }
 
+/** What they've won this season, one a line; nothing at all if there's nothing. */
+function Honors({ list }: { list: Honor[] }) {
+  if (!list.length) return null;
+  return (
+    <div className="pl-honors">
+      <p className="pl-label">Honors</p>
+      <ul>{list.map((h) => <li key={h.kind + h.label}>{honorText(h)}</li>)}</ul>
+    </div>
+  );
+}
+
 const playedLine = (p: DivisionPlayer) => `${p.gamesPlayed} games in ${p.matchesPlayed} ${p.matchesPlayed === 1 ? "match" : "matches"}`;
 
 /** Everything the newsletter has on one player, opened under their row, with a share for it. */
-function PlayerLine({ p, division, week, teamView = false }: { p: DivisionPlayer; division: string; week: number; teamView?: boolean }) {
+function PlayerLine({ p, week, honors, teamView = false }: { p: DivisionPlayer; week: number; honors: Honor[]; teamView?: boolean }) {
+  const division = divisionOf(p);
   return (
     <div className="pl">
       <LineGrid p={p} />
+      <Honors list={honors} />
       <div className="share-row pl-foot-row">
         <p className="pl-foot">{playedLine(p)}{!teamView && <> for <Link to={teamPath(division, p.team)}>{p.team}</Link></>}</p>
         <ShareButtons title={p.name} filename={`rdl-${p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`}
@@ -222,6 +243,7 @@ function PlayerLine({ p, division, week, teamView = false }: { p: DivisionPlayer
           card={<>
             <ShareHead title={p.name} detail={`${p.team}, ${division} Division, through week ${week - 1}`} />
             <LineGrid p={p} />
+            <Honors list={honors} />
             <p className="share-note">{playedLine(p)}</p>
           </>} />
       </div>

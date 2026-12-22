@@ -31,12 +31,19 @@ describe("banquet issue", () => {
 
   it("reads the awards, leaving out the ones nobody qualified for", () => {
     expect(div("C").awards.singles).toEqual([{ player: "Ian Lewis", team: "Area 501", w: 26, l: 1, value: 0.963 }]);
-    expect(div("C").awards.womenAllStar[0]).toEqual({ player: "Olivia Mathews", team: "Darty Little Secrets", asp: 32.5, gamesPlayed: 52, value: 0.625 });
+    expect(div("C").awards.womenAllStarPoints[0]).toEqual({ player: "Olivia Mathews", team: "Darty Little Secrets", asp: 32.5, gamesPlayed: 52, value: 0.625 });
     expect(div("A").awards.womenSingles).toEqual([]);
     expect(div("F").awards.womenSingles).toEqual([]);
-    expect(div("F").awards.womenAllStar).toHaveLength(1);
+    expect(div("F").awards.womenAllStarPoints).toHaveLength(1);
     expect(end.leagueMvp).toEqual({ player: "Matt Dillon", team: "That's What She Said" });
-    expect(end.divisions.every((d) => d.allStars.length === 8 && d.awards.mvp)).toBe(true);
+    expect(end.divisions.every((d) => d.teamOfSeason.length === 8 && d.awards.mvp)).toBe(true);
+  });
+
+  it("reads who beat each division's best singles player, across the column break", () => {
+    expect(div("C").beatTheBest).toEqual([{ player: "Ian Lewis", team: "Area 501", by: [{ game: "301", player: "Olivia Mathews", week: 3 }] }]);
+    // B lists its women's winner too, and that answer carries on in the right-hand column.
+    expect(div("B").beatTheBest.map((b) => [b.player, b.by.length])).toEqual([["Tommy Gelhar", 3], ["Jessica Dreyer", 9]]);
+    expect(div("B").beatTheBest[1].by.at(-1)).toEqual({ game: "cricket", player: "Ed Grubb", week: 13 });
   });
 
   it("keeps the regular season's perfect throws apart from the tournament's", () => {

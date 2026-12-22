@@ -1430,3 +1430,29 @@ a.b-line:hover .b-name { text-decoration: underline; text-underline-offset: 3px;
 @media (min-width: 960px) { .desk-menu { flex-shrink: 0; } .nav-search { min-width: 6.5rem; } }
 /* The wide lander's menu bar stays black in light mode, so its scorer button keeps the dark board's yellow. */
 :root[data-theme="light"] main.lander .scorer-link.desk { color: #f3d36b; border-color: #f3d36b; }
+
+/* What a player has won, under their stats, and on a team's Info tab. */
+.pl-honors { margin-top: 8px; }
+.pl-honors p { margin: 0; }
+.pl-honors ul, .ti-honors, .ti-honors ul, .ti-stats { list-style: none; margin: 0; padding: 0; }
+.pl-honors li, .ti-honors li li { font-size: 1.05rem; line-height: 1.35; }
+.ti-honors > li + li { margin-top: 10px; }
+.ti-honors p { margin: 0; }
+.ti-stats { max-width: 26rem; }
+.ti-stats li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 5px 0; border-bottom: 1px dotted var(--chalk-faint); line-height: 1.3; }
+.ti-stats li:last-child { border-bottom: 0; }
+.ti-stats .muted { grid-column: 1 / -1; font-size: 0.95rem; }
+.ti-stat-name { font-weight: 700; }
+.ti-stat-val { font: 700 1.2rem/1.2 var(--sketch); font-variant-numeric: tabular-nums; }
+
+/* The way to the league-wide rankings, from the lander and each division's Players tab. */
+.leaders-link { margin: 16px 0 0; text-align: center; font-size: 1.1rem; }
+.leaders-link a { display: inline-block; padding: 8px 2px; color: var(--chalk); text-underline-offset: 4px; }
+.desk-rail .leaders-link { text-align: left; }
+@media (min-width: 960px) { main.lander > .leaders-link { display: none; } }
+
+/* "All-star points" is a long chip: tighter chips keep all eight on two rows on small phones. */
+@media (max-width: 400px) {
+  .pb-chips { gap: 5px; }
+  .pb-chip { padding-left: 8px; padding-right: 8px; font-size: 0.92rem; }
+}

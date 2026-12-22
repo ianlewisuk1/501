@@ -7,6 +7,7 @@ import schedule from "../../data/Fa26/schedule.json";
 import { todayIso, type SeasonSchedule } from "./model";
 import { divisionBest, playerLine, teamLine, verdict } from "./form";
 import { divisionIn, divisionRounds, divisionWeeks, teamForm } from "./league";
+import { playerHonors } from "./honors";
 import { parseRoute } from "./route";
 import { SHORT_NAMES } from "./ui";
 import { siteLabel, topPlayers } from "./TeamInfo";
@@ -303,7 +304,7 @@ describe("team page", () => {
     const html = at("/c/area-501");
     // The division Players tab's list, for this team: a chip per category, a team total, the captain marked.
     const players = section(html, "players");
-    for (const label of ["Overall", "Singles", "Doubles", "301", "501", "Singles cricket", "Doubles cricket", "All-star"]) {
+    for (const label of ["Overall", "Singles", "Doubles", "301", "501", "Singles cricket", "Doubles cricket", "All-star points"]) {
       expect(players).toContain(`>${label}</button>`);
     }
     expect(players).toContain('class="pb-row pb-total"');
@@ -404,7 +405,7 @@ it("lists the division's players one category at a time: chips, four columns, re
   const board = section(at("/c"), "division");
   // A chip per category, Overall picked; no dropdown or wide table any more.
   const chips = [...board.matchAll(/class="pb-chip" aria-pressed="(true|false)">([^<]+)</g)].map((m) => [m[2], m[1]]);
-  expect(chips.map((c) => c[0])).toEqual(["Overall", "Singles", "Doubles", "301", "501", "Singles cricket", "Doubles cricket", "All-star"]);
+  expect(chips.map((c) => c[0])).toEqual(["Overall", "Singles", "Doubles", "301", "501", "Singles cricket", "Doubles cricket", "All-star points"]);
   expect(chips[0][1]).toBe("true");
   expect(board).not.toContain("<select");
   expect(board).not.toContain("players wide");
@@ -653,9 +654,20 @@ describe("tournament issue", () => {
     // Next season's dates are coming up, but its tournaments aren't this season's next match.
     expect(home).toContain("Spring 2027 registration");
     // Records: awards, the tournament's throws, the editor's all-stars.
-    expect(plain(section(c, "rec-awards-h"))).toMatch(/Best Singles Record26–1Ian Lewis Area 501Best All-Star Average1\.03 a gameSteve Massey/);
+    expect(plain(section(c, "rec-awards-h"))).toMatch(/Best Singles Record26–1Ian Lewis Area 501Best All-Star Points Average1\.03 a gameSteve Massey/);
     expect(plain(section(c, "rec-cup-h"))).toContain("Matt Wilson");
-    expect(section(c, "rec-stars-h").match(/<li>/g)).toHaveLength(8);
+    const picks = section(c, "rec-stars-h");
+    expect(picks).toContain("Kilt&#x27;s Team of the Season");
+    expect(picks.match(/<li>/g)).toHaveLength(8);
+    // "All-star" always means the points: never the editor's lineup, and never on its own.
+    for (const html of [c, atFull("/c/area-501"), atFull("/leaders")]) expect(plain(html)).not.toMatch(/all-?stars?(?!\s*points)/i);
+    expect(plain(section(c, "rec-beat-h"))).toContain("Ian Lewis26–1Lost to Olivia Mathews 301, week 3");
+    // The team's Info tab: its rates with their places, and its players' honors.
+    const info = atFull("/c/area-501");
+    expect(plain(section(info, "ti-stats"))).toContain("Singles65%1st in C, 4th in the league");
+    expect(plain(section(info, "ti-honors"))).toMatch(/Ian Lewis.*Kilt's C Division MVPKilt's Team of the SeasonBest singles record in C/);
+    // A team with nothing to show has no honors section.
+    expect(atFull("/leaders")).toContain("A Division, The Inflationary Element");
     // No qualifying women in A, and F's MVP is the whole league's.
     expect(section(atFull("/a"), "rec-awards-h")).not.toContain("Women");
     expect(section(atFull("/f"), "rec-awards-h")).toContain("Whole league too");
@@ -663,6 +675,20 @@ describe("tournament issue", () => {
     const g = section(atFull("/g"), "rec-trophy-h");
     expect(g).toContain("Chris Mincey");
     expect(g).not.toContain("Parker Stark");
+  });
+
+  it("keeps a player's honors by season and kind, so they can be counted later", () => {
+    if (!full.end) return;
+    const issue = full.issues.at(-1)!;
+    const of = (name: string, team: string) => playerHonors(issue, full.end, name, team);
+    expect(of("Ian Lewis", "Area 501").map((h) => h.kind)).toEqual(
+      ["mvp", "team-of-the-season", "singles", "trophy-dart", "trophy-dart", "perfect-throw", "tournament-perfect-throw"]);
+    expect(of("Ian Lewis", "Area 501").every((h) => h.season === "Fa26" && h.division === "C")).toBe(true);
+    // Two players share this name, in A and in G: the team keeps them apart.
+    expect(of("Mike Jones", "We're Sexy & We Throw It").map((h) => h.kind)).toEqual(["team-of-the-season", "all-star-points", "trophy-dart"]);
+    expect(of("Mike Jones", "Jonesing for Mugs").some((h) => h.division === "G")).toBe(false);
+    expect(of("Matt Dillon", "That's What She Said")[0]).toMatchObject({ kind: "league-mvp", division: "F" });
+    expect(of("Rick de Mattos", "Outlaw Arrows")).toContainEqual({ season: "Fa26", division: "E", kind: "tournament-perfect-throw", label: "9-Mark in the tournament", count: 2 });
   });
 
   it("shows none of the wrap-up before the finals are in", () => {

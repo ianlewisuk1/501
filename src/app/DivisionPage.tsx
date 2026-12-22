@@ -8,7 +8,8 @@ import type { Award, LeagueDivision, LeagueWeek, Match, PerfectThrow, Pick, Seas
 import { Fold, SectionHead } from "./Fold";
 import { bracketView, divisionRounds, finalResult, scoreText, withBracketFile,  currentWeek, headlineStories, isFinal, resultsLabel, seasonLabel, teamForm, titleFeat, type BracketEntry, type BracketGame, type DivisionRound, type FinalResult } from "./league";
 import { shortDate, teamSlug, todayIso, withClinchedFirst, type DivisionPlayer } from "./model";
-import { divisionPath, Link, teamPath } from "./route";
+import { playerHonors, type Honor } from "./honors";
+import { divisionPath, LEADERS_PATH, Link, teamPath } from "./route";
 import type { SeasonData } from "./store";
 import { PlayerBoard } from "./PlayerBoard";
 import { ShareButtons, ShareHead } from "./Share";
@@ -75,7 +76,7 @@ export function DivisionPage({ data, issue, division }: { data: SeasonData; issu
           ),
         },
         { id: "matches", label: "Matches", show: rounds.length > 0, body: <Matches rounds={rounds} now={issue.week} division={division} /> },
-        { id: "leaderboard", label: "Players", show: players.length > 0, body: <Leaderboard week={issue.week} division={d} players={players} /> },
+        { id: "leaderboard", label: "Players", show: players.length > 0, body: <Leaderboard week={issue.week} division={d} players={players} honors={(p) => playerHonors(issue, data.end, p.name, p.team)} /> },
         { id: "records", label: "Records", show: hasRecords, body: <Records division={division} throws={throws} week={issue.week - 1} season={issue.season} end={data.end} /> },
         ...(seasonOver ? [] : [bracketTab]),
       ]} />
@@ -208,7 +209,7 @@ function Records({ division, throws, week, season, end }: { division: LeagueDivi
   // The same feat by several players reads as one line: "4 ASPs" and everyone who threw it.
   const feats = [...new Set(division.hotDarts.map((h) => h.feat))].map((feat) => ({ feat, who: division.hotDarts.filter((h) => h.feat === feat) }));
   const d = division.division;
-  // Once the banquet issue is out: the season's awards, the tournament's perfect throws and Kilt's all-stars.
+  // Once the banquet issue is out: the season's awards, the tournament's perfect throws and Kilt's team of the season.
   const last = end?.divisions.find((x) => x.division === d);
   const cup = end?.tournamentThrows.filter((t) => t.division === d) ?? [];
   // Each board shares as its own picture (2026-11-20, owner).
@@ -226,6 +227,15 @@ function Records({ division, throws, week, season, end }: { division: LeagueDivi
             {share("Season Awards", "season-awards", seasonLabel(season), <AwardBoard end={end!} division={d} />)}
           </div>
           <AwardBoard end={end!} division={d} />
+        </section>
+      )}
+      {last && last.beatTheBest.length > 0 && (
+        <section className="rec-section" aria-labelledby="rec-beat-h">
+          <div className="share-row rec-head-row">
+            <h2 id="rec-beat-h" className="rec-head">Who Beat the Best</h2>
+            {share("Who Beat the Best", "who-beat-the-best", seasonLabel(season), <BeatBoard end={end!} division={d} />)}
+          </div>
+          <BeatBoard end={end!} division={d} />
         </section>
       )}
       {division.records.length > 0 && (
@@ -264,11 +274,11 @@ function Records({ division, throws, week, season, end }: { division: LeagueDivi
           <PerfectBoard throws={cup} kinds={[...new Set(cup.map((t) => t.kind))]} />
         </section>
       )}
-      {last && last.allStars.length > 0 && (
+      {last && last.teamOfSeason.length > 0 && (
         <section className="rec-section" aria-labelledby="rec-stars-h">
           <div className="share-row rec-head-row">
-            <h2 id="rec-stars-h" className="rec-head">Kilt's All-Stars<span className="rec-head-note">A to Z</span></h2>
-            {share("Kilt's All-Stars", "all-stars", seasonLabel(season), <AllStarBoard end={end!} division={d} />)}
+            <h2 id="rec-stars-h" className="rec-head">Kilt's Team of the Season</h2>
+            {share("Kilt's Team of the Season", "team-of-the-season", seasonLabel(season), <AllStarBoard end={end!} division={d} />)}
           </div>
           <AllStarBoard end={end!} division={d} />
         </section>
@@ -287,9 +297,9 @@ function AwardBoard({ end, division }: { end: SeasonEnd; division: string }) {
   const average = (a: Award) => `${a.value.toFixed(2)} a game`;
   const rows = [
     { label: "Best Singles Record", list: awards.singles, value: record },
-    { label: "Best All-Star Average", list: awards.allStar, value: average },
+    { label: "Best All-Star Points Average", list: awards.allStarPoints, value: average },
     { label: "Women's Best Singles Record", list: awards.womenSingles, value: record },
-    { label: "Women's Best All-Star Average", list: awards.womenAllStar, value: average },
+    { label: "Women's Best All-Star Points Average", list: awards.womenAllStarPoints, value: average },
   ].filter((r) => r.list.length);
   const holder = (p: { player: string; team: string }) => (
     <span key={p.player} className="rec-holder">
@@ -319,11 +329,37 @@ function AwardBoard({ end, division }: { end: SeasonEnd; division: string }) {
   );
 }
 
-/** The editor's all-star team, with his line on each player. */
+/** Every singles game the division's best singles player lost, and who won it. */
+function BeatBoard({ end, division }: { end: SeasonEnd; division: string }) {
+  const { beatTheBest, awards } = end.divisions.find((x) => x.division === division)!;
+  return (
+    <ul className="rec-board rec-trophy">
+      {beatTheBest.map((b) => {
+        const a = [...awards.singles, ...awards.womenSingles].find((x) => x.player === b.player);
+        return (
+          <li key={b.player}>
+            <h3 className="rec-cat">{b.player}</h3>
+            <span className="rec-val">{a && `${a.w}–${a.l}`}</span>
+            <span className="rec-body">
+              {b.by.map((x, i) => (
+                <span key={i} className="rec-holder">
+                  <span className="muted">Lost to</span> <span className="rec-name">{x.player}</span>{" "}
+                  <span className="rec-date">{x.game === "301" ? "301" : "Cricket"}, week {x.week}</span>
+                </span>
+              ))}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The editor's team of the season (his "all-star team picks"), with his line on each player, A to Z as he lists them. */
 function AllStarBoard({ end, division }: { end: SeasonEnd; division: string }) {
   return (
     <ul className="rec-board rec-stars">
-      {end.divisions.find((x) => x.division === division)!.allStars.map((p) => (
+      {end.divisions.find((x) => x.division === division)!.teamOfSeason.map((p) => (
         <li key={p.player}>
           <span className="rec-holder">
             <span className="rec-name">{p.player}</span>{" "}
@@ -612,7 +648,7 @@ function PickNote({ pick, division }: { pick: Pick; division: string }) {
 }
 
 /** Every player in the division, one category at a time (PlayerBoard.tsx). */
-export function Leaderboard({ week, division, players }: { week: number; division: string; players: DivisionPlayer[] }) {
+export function Leaderboard({ week, division, players, honors }: { week: number; division: string; players: DivisionPlayer[]; honors: (p: DivisionPlayer) => Honor[] }) {
   const mine = useMine(division);
   if (!players.length) return null;
   const teams = new Set(players.map((p) => p.code)).size;
@@ -621,7 +657,8 @@ export function Leaderboard({ week, division, players }: { week: number; divisio
       <SectionHead id="division" title="Leaderboard" detail={`Through week ${week - 1}. Tap a player for their whole season.`} />
       <Fold show="Show leaderboard" hide="Hide leaderboard"
         summary={<>All {players.length} players on {teams} teams, in any category: singles, doubles, all-star points per game and more.</>}>
-        <PlayerBoard division={division} players={players} mine={mine} week={week} />
+        <PlayerBoard division={division} players={players} mine={mine} week={week} honors={honors} />
+        <p className="leaders-link"><Link to={LEADERS_PATH}>See every division together</Link></p>
       </Fold>
     </section>
   );

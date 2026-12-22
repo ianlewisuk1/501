@@ -8,14 +8,15 @@
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { isBanquetIssue, parseBanquet } from "../src/parser/banquet";
+import { isBanquetIssue, parseBanquet, printedLeaders } from "../src/parser/banquet";
 import { parseLeague } from "../src/parser/league";
 import { playerKey } from "../src/parser/names";
 import { loadWorkbook } from "../src/parser/workbook";
 import { parseVenueDirectory } from "../src/parser/venues";
 import { resolveVenue, type Venue } from "../src/parser/venueMatch";
 import type { BracketFile } from "../src/app/league";
-import type { LeagueWeek, Round } from "../src/parser/types";
+import { teamStats } from "../src/app/teamStats";
+import type { LeagueWeek, Round, WL } from "../src/parser/types";
 
 const files = process.argv.slice(2).length
   ? process.argv.slice(2)
@@ -207,18 +208,48 @@ for (const wb of all.filter(isBanquetIssue)) {
   for (const p of [...end.perfectThrows, ...end.tournamentThrows]) {
     if (!p.division || !p.dates.length || !p.kind) fail(at, `perfect throw ${p.player} (${p.team}) not fully read`);
   }
+  const allPeople = new Set(end.divisions.flatMap((d) => d.teams.flatMap((t) => t.players.map((p) => playerKey(p.name)))));
   const bracketPath = `data/${end.season}/bracket.json`;
   const entered: BracketFile | null = existsSync(bracketPath) ? JSON.parse(readFileSync(bracketPath, "utf8")) : null;
   const score = (s: string | null | undefined) => s?.replace(/[()]/g, "") ?? null;
+  // Our own figures against the printed league-wide and by-team tables (pages 26 to 31).
+  const everyone = new Map(end.divisions.flatMap((d) => d.teams.flatMap((t) => t.players.map((p) => [`${t.code} ${playerKey(p.name)}`, p] as const))));
+  const byTeam = new Map(end.divisions.flatMap((d) => d.teams.map((t) => [t.code, teamStats(t.players)] as const)));
+  const GAMES = {
+    "Singles 301 Win Percentage": "singles301", "Singles Cricket Win Percentage": "singlesCricket",
+    "Doubles Cricket Win Percentage": "doublesCricket", "Doubles 501 Win Percentage": "doubles501",
+    "Singles Win Percentage": "singles", "Doubles Win Percentage": "doubles", "Singles+Doubles Win Percentage": "total",
+  } as const;
+  const printed = printedLeaders(wb);
+  if (printed.filter((l) => l.player).length < 400 || printed.filter((l) => !l.player).length !== byTeam.size * 4) fail(at, `only ${printed.length} lines read from the printed leaderboards`);
+  for (const l of printed) {
+    const who = l.player ? `${l.player} (${l.code})` : l.code;
+    const from = l.player ? everyone.get(`${l.code} ${playerKey(l.player)}`) : byTeam.get(l.code);
+    if (!from) { fail(at, `${l.table}: ${who} not in the statistics`); continue; }
+    const game = GAMES[l.table as keyof typeof GAMES];
+    if (!game && l.table !== "All-Star Point Average") { fail(at, `unknown table "${l.table}"`); continue; }
+    const wl = game && (from as Partial<Record<typeof game, WL>>)[game];
+    if (game && !wl) { fail(at, `${l.table}: no figure for ${who}`); continue; }
+    const [a, b] = wl ? [wl.w, wl.l] : [from.allStarPoints, from.gamesPlayed];
+    if (a !== l.a || b !== l.b) (l.player ? fail : warn)(at, `${l.table}: ${who} printed ${l.a}, ${l.b}, statistics give ${a}, ${b}`);
+  }
   for (const d of end.divisions) {
     const here = `${at} ${d.division}`;
     const names = new Set(standings.get(d.division)!.map((s) => s.team));
     for (const t of d.teams) if (!names.has(t.name)) fail(here, `statistics name "${t.name}" not in standings`);
     if (d.teams.length !== names.size) fail(here, `${d.teams.length} teams in the statistics, ${names.size} in the standings`);
-    const people = [...d.awards.singles, ...d.awards.allStar, ...d.awards.womenSingles, ...d.awards.womenAllStar, ...(d.awards.mvp ? [d.awards.mvp] : []), ...d.allStars];
+    const people = [...d.awards.singles, ...d.awards.allStarPoints, ...d.awards.womenSingles, ...d.awards.womenAllStarPoints, ...(d.awards.mvp ? [d.awards.mvp] : []), ...d.teamOfSeason];
     const roster = new Map(d.teams.flatMap((t) => t.players.map((p) => [playerKey(p.name), t.name] as const)));
     for (const p of people) if (roster.get(playerKey(p.player)) !== p.team) fail(here, `award or pick ${p.player} (${p.team}) not on that roster`);
-    if (!d.awards.singles.length || !d.awards.allStar.length || !d.awards.mvp || !d.allStars.length) fail(here, "an award is missing");
+    if (!d.awards.singles.length || !d.awards.allStarPoints.length || !d.awards.mvp || !d.teamOfSeason.length) fail(here, "an award is missing");
+    // The names listed as beating the singles winner account for every game they lost.
+    if (!d.beatTheBest.length) fail(here, "nobody listed as beating the singles winner");
+    for (const b of d.beatTheBest) {
+      const winner = [...d.awards.singles, ...d.awards.womenSingles].find((x) => x.player === b.player && x.team === b.team);
+      if (!winner) fail(here, `${b.player} listed as beaten but won no singles award`);
+      else if (winner.l !== b.by.length) fail(here, `${b.player} lost ${winner.l} singles, but ${b.by.length} are listed`);
+      for (const x of b.by) if (!allPeople.has(playerKey(x.player))) warn(here, `${x.player}, who beat ${b.player}, not on any roster`);
+    }
     for (const r of d.records) for (const h of r.holders) if (!allTeams.has(h.team) || !h.players.length || !h.date) fail(here, `${r.category} holder not fully read`);
 
     const before = last?.divisions.find((x) => x.division === d.division);

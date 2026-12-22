@@ -243,22 +243,27 @@ export interface Award { player: string; team: string; w?: number; l?: number; a
 /** A division's awards. A list has several names when they tied, and none when nobody qualified. */
 export interface SeasonAwards {
   singles: Award[];
-  allStar: Award[];
+  allStarPoints: Award[];
   womenSingles: Award[];
-  womenAllStar: Award[];
+  womenAllStarPoints: Award[];
   /** The editor's pick. */
   mvp: { player: string; team: string } | null;
 }
 
-/** One of the editor's all-star team picks, with his line on them. */
-export interface AllStarPick { player: string; team: string; note: string }
+/** One of the editor's "divisional all-star team picks" (shown as his Team of the Season; nothing to do with all-star points), with his line on them. */
+export interface SeasonPick { player: string; team: string; note: string }
+
+/** A game someone won off a division's singles winner. */
+export interface BeatenBy { game: "301" | "cricket"; player: string; week: number }
 
 export interface SeasonEndDivision {
   division: string;
   /** The tournament's winner, the final's score as printed ("13-7", "12+-12"), and the editor's write-up. */
   final: { champion: string; score: string; text: string };
   awards: SeasonAwards;
-  allStars: AllStarPick[];
+  teamOfSeason: SeasonPick[];
+  /** Everyone who beat the division's singles winner (B's women's winner is listed too), from page 6. */
+  beatTheBest: { player: string; team: string; by: BeatenBy[] }[];
   /** Final player stats and trophy darts: they win over the last weekly issue's. */
   teams: DivisionTeam[];
   records: TrophyRecord[];
