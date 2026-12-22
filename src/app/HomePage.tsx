@@ -52,6 +52,7 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
       <TopStory issue={issue} division={(known ?? last)?.division} finals={finals} />
       <div className="lander-fold">
       <ThemeToggle />
+      <ScorerLink place="lander" />
       {/* A box of its own only on wide screens, where it runs across the top above the board and the side column. */}
       <div className="lander-head">
       <img className="board-logo" src={`${import.meta.env.BASE_URL}rdl-logo-512.png`} alt="" width={104} height={104} />
@@ -63,7 +64,6 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
       </div>
 
       {known && <YourTeam mine={known} />}
-      <ScorerLink place="lander" />
       {last && !sameTeam(last, known) && (
         <p className="last-looked">
           Last looked at <Link to={teamPath(last.division, last.team)}>{last.team}</Link>

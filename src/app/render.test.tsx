@@ -85,8 +85,8 @@ describe("routes", () => {
     const html = renderToStaticMarkup(<Screen data={data} route={{ page: "home" }} myTeam={{ division: "C", team: "Area 501" }} />);
     const mine = html.slice(html.indexOf('your-team quick-row') - 60, html.indexOf('class="aim"'));
     expect(mine).toContain('href="/c/area-501"');
-    // Just the name and what it is (owner, 2026-12-22), then the scorer row saying what it does.
-    expect(mine.replace(/<[^>]+>/g, "")).toContain("Area 501Your teamKeep score301, 501, cricket");
+    // Just the name and what it is (owner, 2026-12-22).
+    expect(mine.replace(/<[^>]+>/g, "")).toContain("Area 501Your team");
     expect(mine).not.toContain("Next:");
     expect(html).toContain('class="seg" aria-label="C Division, 8 teams"'); // nothing chalked in from last time
   });
@@ -375,8 +375,8 @@ describe("team page", () => {
       const bar = html.slice(html.indexOf('class="site-bar"'), html.indexOf("</nav>", html.indexOf('class="site-bar"')) + 900);
       expect(bar).toMatch(/<\/nav><a class="scorer-link bar" href="https:\/\/scorer.raleighdarts.com"[^>]*>.*?<\/a><button type="button" class="theme-toggle compact"[^>]*aria-label="Switch to light mode"/);
     }
-    // The lander links the scorer too: a row on phones and a button in the wide menu bar.
-    expect(at("/")).toContain('class="scorer-link lander quick-row" href="https://scorer.raleighdarts.com"');
+    // The lander links the scorer too: in its corner on phones and in the wide menu bar.
+    expect(at("/")).toContain('class="scorer-link lander" href="https://scorer.raleighdarts.com" aria-label="Try our scoring app"');
     expect(at("/")).toContain('class="scorer-link desk" href="https://scorer.raleighdarts.com"');
     // The lander keeps its worded one.
     expect(at("/")).toMatch(/class="theme-toggle"[^>]*>.*<span>Light<\/span><\/button>/);
