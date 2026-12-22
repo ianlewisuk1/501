@@ -1467,8 +1467,7 @@ button.pick-row:hover, .pick-list > li.open { background: rgb(var(--ink-rgb) / 0
 .pick-row .ladder-chev { grid-column: 3; grid-row: 1; justify-self: end; align-self: center; }
 .pick-row .rec-note { grid-column: 1 / -1; }
 .pick-who { min-width: 0; }
-.pick-rec { font-variant-numeric: tabular-nums; color: var(--chalk-2); white-space: nowrap; }
-.pick-rec b { color: var(--chalk); }
+.pick-rec { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--chalk); white-space: nowrap; }
 .pick-list .pl { padding-left: 0; padding-right: 0; }
 .share-card .rec-stars li { grid-template-columns: minmax(0, 1fr) auto; }
 .share-card .rec-stars .rec-note { grid-column: 1 / -1; }

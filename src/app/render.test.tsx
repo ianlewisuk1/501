@@ -660,7 +660,7 @@ describe("tournament issue", () => {
     expect(picks).toContain("Kilt&#x27;s Team of the Season");
     expect(picks.match(/<li>/g)).toHaveLength(8);
     // Each pick has a record on the row and opens to the whole season.
-    expect(plain(picks)).toContain("Ian Lewis Area 50140–5 89%");
+    expect(plain(picks)).toContain("Ian Lewis Area 50140–536-2 in the first");
     for (const { division } of full.end!.divisions) {
       const s = section(atFull(`/${division.toLowerCase()}`), "rec-stars-h");
       expect([division, s.match(/aria-expanded="false"/g)?.length]).toEqual([division, 8]);

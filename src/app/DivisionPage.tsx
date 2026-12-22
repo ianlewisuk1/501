@@ -8,7 +8,7 @@ import type { Award, LeagueDivision, LeagueWeek, Match, PerfectThrow, Pick, Seas
 import { Fold, SectionHead } from "./Fold";
 import { bracketView, divisionRounds, finalResult, scoreText, withBracketFile,  currentWeek, headlineStories, isFinal, resultsLabel, seasonLabel, teamForm, titleFeat, type BracketEntry, type BracketGame, type DivisionRound, type FinalResult } from "./league";
 import { playerKey } from "../parser/names";
-import { fmtPct, fmtWL, pct, shortDate, teamSlug, todayIso, withClinchedFirst, type DivisionPlayer } from "./model";
+import { fmtWL, shortDate, teamSlug, todayIso, withClinchedFirst, type DivisionPlayer } from "./model";
 import { playerHonors, type Honor } from "./honors";
 import { divisionPath, LEADERS_PATH, Link, teamPath } from "./route";
 import type { SeasonData } from "./store";
@@ -376,7 +376,7 @@ function seasonTeam(end: SeasonEnd, division: string): { pick: SeasonPick; playe
   });
 }
 
-/** A pick's name, team, season record and win %, and Kilt's line on them. */
+/** A pick's name, team, season record, and Kilt's line on them. */
 function PickCells({ pick, player }: { pick: SeasonPick; player: DivisionPlayer | undefined }) {
   return (
     <>
@@ -384,7 +384,7 @@ function PickCells({ pick, player }: { pick: SeasonPick; player: DivisionPlayer 
         <span className="rec-name">{pick.player}</span>{" "}
         <span className="rec-team" style={{ color: chalkFor(pick.team) }}>{pick.team}</span>
       </span>
-      {player && <span className="pick-rec">{fmtWL(player.total)} <b>{fmtPct(pct(player.total))}</b></span>}
+      {player && <span className="pick-rec">{fmtWL(player.total)}</span>}
       {pick.note && <span className="rec-note">{pick.note}</span>}
     </>
   );
