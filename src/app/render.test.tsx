@@ -637,11 +637,11 @@ describe("tournament issue", () => {
     // The bracket: the final's result and Kilt's write-up in place of the how-it-works facts, no week pill.
     const c = atFull("/c");
     const bracket = section(c, "bracket");
-    expect(plain(bracket)).toContain("Area 501 won the final over Darty Little Secrets, 13–7.");
+    expect(plain(bracket)).toContain("Tournament FinalDec 9Area 501, champions,13Darty Little Secrets7");
     expect(plain(bracket)).toContain("Area rolls to the only perfect season this fall");
     expect(bracket).not.toContain("Matches start at 7:00 pm");
     expect(c).not.toContain("week-pill");
-    expect(plain(section(atFull("/b"), "bracket"))).toContain("Why So Serious? won the final over The Kids who say &quot;Ni!&quot;, 12–12, won on the 1001.");
+    expect(plain(section(atFull("/b"), "bracket"))).toContain("Why So Serious?, champions,12The Kids who say &quot;Ni!&quot;12Won on the 1001");
     // Team pages and the lander's box say who won it all, and who fell in the final.
     expect(plain(section(atFull("/c/area-501"), "tonight"))).toContain("C Division championsBeat Darty Little Secrets in the final, 13–7");
     expect(plain(section(atFull("/c/darty-little-secrets"), "tonight"))).toContain("Out in the finalBeaten by Area 501");

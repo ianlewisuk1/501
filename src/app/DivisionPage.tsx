@@ -6,7 +6,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Award, LeagueDivision, LeagueWeek, Match, PerfectThrow, Pick, SeasonEnd, SeasonPick, Standing } from "../parser/types";
 import { Fold, SectionHead } from "./Fold";
-import { bracketView, divisionRounds, finalResult, scoreText, withBracketFile,  currentWeek, headlineStories, isFinal, resultsLabel, seasonLabel, teamForm, titleFeat, type BracketEntry, type BracketGame, type DivisionRound, type FinalResult } from "./league";
+import { bracketView, divisionRounds, finalResult, withBracketFile,  currentWeek, headlineStories, isFinal, resultsLabel, seasonLabel, teamForm, titleFeat, type BracketEntry, type BracketGame, type DivisionRound, type FinalResult } from "./league";
 import { playerKey } from "../parser/names";
 import { fmtWL, shortDate, teamSlug, todayIso, withClinchedFirst, type DivisionPlayer } from "./model";
 import { playerHonors, type Honor } from "./honors";
@@ -761,21 +761,32 @@ function BracketBoard({ division, data }: { division: LeagueDivision; data: Seas
   );
 }
 
-/** Who won the final and by how much, then the editor's write-up of their tournament, styled like his headlines. */
+/** The final as a big scoreboard (owner, 2026-12-22: sports-page, not a sentence), then the editor's write-up, styled like his headlines. */
 function Champions({ final, division }: { final: FinalResult; division: LeagueDivision }) {
-  const link = (t: string) => <Link className="team-mention" to={teamPath(division.division, t)} style={{ color: chalkFor(t) }}>{t}</Link>;
+  const s = final.score && !("forfeit" in final.score) ? final.score : null;
+  const note = !final.score ? null : !s ? "Won by forfeit" : s.tiebreak ? "Won on the 1001" : null;
+  const row = (team: string, score: number | undefined, won: boolean) => (
+    <Link className={`final-row${won ? " won" : ""}`} to={teamPath(division.division, team)}>
+      <FitName name={team} className="final-name" />
+      {won && <span className="sr-only">, champions,</span>}
+      {score !== undefined && <span className="final-score">{score}</span>}
+    </Link>
+  );
   return (
-    <aside className="headlines b-won" aria-label="The final">
-      <p className="b-won-line">
-        {link(final.winner)} won the final{final.loser && <> over {link(final.loser)}</>}{final.score && `, ${scoreText(final.score)}`}.
-      </p>
+    <>
+      <div className="final-board">
+        <h3 className="final-head">Tournament Final{final.date && <span className="muted">{shortDate(final.date, false)}</span>}</h3>
+        {row(final.winner, s?.winner, true)}
+        {final.loser && row(final.loser, s?.loser, false)}
+        {note && <p className="final-note">{note}</p>}
+      </div>
       {final.text && (
-        <>
+        <aside className="headlines b-won" aria-label="Kilt's headline">
           <p className="headlines-label">Kilt's headline</p>
-          <p className="b-won-text"><TeamText text={final.text} division={division.division} teams={division.standings.map((s) => s.team)} /></p>
-        </>
+          <p className="b-won-text"><TeamText text={final.text} division={division.division} teams={division.standings.map((x) => x.team)} /></p>
+        </aside>
       )}
-    </aside>
+    </>
   );
 }
 

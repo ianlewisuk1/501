@@ -1115,7 +1115,18 @@ section tbody td:first-child { padding-left: 8px; }
 .b-facts li::before { content: "- "; }
 /* The final's result and the editor's write-up, in place of the facts once it's been won. */
 .b-won { margin: 0 0 16px; }
-.b-won-line { margin: 0 0 8px; font-size: 1.2rem; line-height: 1.3; }
+/* The final, as a scoreboard: the champion bright and biggest, the loser faded. */
+.final-board { margin: 4px 0 18px; }
+.final-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; padding-bottom: 6px; font: 700 1.45rem/1.15 var(--sketch); border-bottom: 3px solid var(--yellow); }
+.final-head .muted { font: 400 1rem var(--hand); }
+.final-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 52px; padding: 4px 0; color: var(--chalk-2); text-decoration: none; border-bottom: 1px solid var(--chalk-faint); }
+.final-row:hover .final-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.final-name { display: block; min-width: 0; font: 600 1.6rem/1.2 var(--sketch); white-space: nowrap; overflow: hidden; }
+.final-score { font: 600 2.4rem/1 var(--sketch); font-variant-numeric: tabular-nums; text-align: right; }
+.final-row.won { min-height: 64px; color: var(--chalk); }
+.final-row.won .final-name { font-size: 2rem; font-weight: 700; }
+.final-row.won .final-score { font-size: 3.2rem; font-weight: 700; color: var(--yellow); }
+.final-note { margin: 6px 0 0; color: var(--chalk-2); text-align: right; }
 .b-won-text { margin: 0; font-size: 1.1rem; line-height: 1.35; }
 
 /*
