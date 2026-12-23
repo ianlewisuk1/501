@@ -64,14 +64,12 @@ describe("routes", () => {
     // Key dates sit at the bottom of the lander, while any are still ahead.
     const ahead = (schedule as SeasonSchedule).keyDates.some((d) => d.date >= todayIso());
     expect(html.includes("Coming up")).toBe(ahead);
-    // Two choices on the first screen: the league (the dartboard) and the scorer.
-    expect(html).toContain("Follow the league");
-    expect(html).toContain("Score a game");
+    expect(html).toContain("Throw for your division");
     expect(html.match(/class="seg[ "]/g)).toHaveLength(8);
     expect(html).toContain('class="seg" aria-label="C Division, 8 teams" href="/c"');
     expect(html).toContain("Know your team&#x27;s name?");
-    // When the data last changed, on the season line.
-    expect(html).toMatch(/, updated \w{3}, \w{3} \d+/);
+    // When the data last changed, under the season line.
+    expect(html).toMatch(/Last updated \w{3}, \w{3} \d+/);
     // How to add RDL to a phone, for everyone, after the key dates: iPhone and Android side by side.
     expect(html).toContain("Add RDL to your phone");
     expect(html.indexOf("Add RDL to your phone")).toBeGreaterThan(html.indexOf("Coming up"));
@@ -85,13 +83,11 @@ describe("routes", () => {
 
   it("gives a returning visitor their team, on a clean board", () => {
     const html = renderToStaticMarkup(<Screen data={data} route={{ page: "home" }} myTeam={{ division: "C", team: "Area 501" }} />);
-    const mine = html.slice(html.indexOf('your-team quick-row') - 60, html.indexOf('class="lander-fold"'));
+    const mine = html.slice(html.indexOf('your-team quick-row') - 60, html.indexOf('class="aim"'));
     expect(mine).toContain('href="/c/area-501"');
     // Just the name and what it is (owner, 2026-12-22).
     expect(mine.replace(/<[^>]+>/g, "")).toContain("Area 501Your team");
     expect(mine).not.toContain("Next:");
-    // On phones it is a shortcut beside "Follow the league".
-    expect(html).toContain('class="aim-team" aria-label="Area 501, your team" href="/c/area-501"');
     expect(html).toContain('class="seg" aria-label="C Division, 8 teams"'); // nothing chalked in from last time
   });
 
@@ -379,9 +375,9 @@ describe("team page", () => {
       const bar = html.slice(html.indexOf('class="site-bar"'), html.indexOf("</nav>", html.indexOf('class="site-bar"')) + 900);
       expect(bar).toMatch(/<\/nav><a class="scorer-link" href="https:\/\/scorer.raleighdarts.com"[^>]*>.*?<\/a><button type="button" class="theme-toggle compact"[^>]*aria-label="Switch to light mode"/);
     }
-    // The lander has the scorer's card instead, once.
-    expect(at("/").match(/scorer\.raleighdarts\.com/g)).toHaveLength(1);
+    // The lander has the scorer's advert instead: under the dartboard, and a copy for wide screens.
     expect(at("/")).toContain('class="scorer-card" href="https://scorer.raleighdarts.com"');
+    expect(at("/")).toContain('class="scorer-card desk" href="https://scorer.raleighdarts.com"');
     // The lander keeps its worded one.
     expect(at("/")).toMatch(/class="theme-toggle"[^>]*>.*<span>Light<\/span><\/button>/);
   });

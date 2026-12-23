@@ -129,7 +129,7 @@ footer { margin-top: 24px; padding-top: 18px; text-align: center; background: va
 .site-bar-inner { display: flex; align-items: center; gap: 4px; max-width: 40rem; min-height: 52px; margin: 0 auto; font-size: 1.1rem; color: var(--chalk-2); }
 .site-trail { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
 /* Light or dark, the icon alone at the bar's right end; the trail shortens with "…" to make room. */
-.site-bar .theme-toggle.compact { position: static; flex: none; justify-content: center; width: 44px; min-height: 44px; margin: 0 -10px 0 0; padding: 0; border: 0; border-radius: 50%; color: inherit; }
+.site-bar .theme-toggle.compact { position: static; flex: none; justify-content: center; width: 44px; min-height: 44px; margin-right: -10px; padding: 0; border: 0; border-radius: 50%; color: inherit; }
 .site-bar .theme-toggle.compact:hover { background: rgb(255 255 255 / 0.08); }
 .site-home { display: flex; align-items: center; gap: 8px; flex: none; padding: 6px 4px 6px 0; text-decoration: none; color: var(--chalk); }
 .site-home img { display: block; width: 34px; height: 34px; }
@@ -344,17 +344,18 @@ html:has(.division-page), body:has(.division-page), html:has(.team-page), body:h
 .lander { padding-top: 0; --chalk-2: var(--chalk-2-black); }
 .lander section { padding: 0; background: none; }
 /*
- * The first screen on phones: a slim logo-and-title line, then the two choices, exactly one
- * viewport tall (with Safari's toolbars showing, so nothing sits behind them). The dartboard
- * takes the height left over; a very short screen scrolls a little instead.
+ * The first screen: logo, title, dates, the "your team" shortcut and the dartboard, exactly one
+ * viewport tall. Everything above the board scales with the screen height; the board takes what
+ * is left, never under 230px (a very short screen scrolls a little instead) and never over 440px.
  */
 .lander-fold {
-  display: flex; flex-direction: column; gap: 12px; min-height: 100vh; min-height: 100svh;
-  padding: max(10px, env(safe-area-inset-top)) 0 14px;
+  display: flex; flex-direction: column; justify-content: center;
+  min-height: max(520px, 100vh); min-height: max(520px, 100svh);
+  padding: max(10px, env(safe-area-inset-top)) 0 10px;
 }
-.lander-head { flex: none; display: flex; align-items: center; gap: 12px; }
-.lander-head > div { min-width: 0; }
-.choices { flex: 1 1 auto; display: flex; flex-direction: column; gap: 12px; }
+.lander-fold > *, .lander-head > * { flex: none; }
+/* On phones the head is no box at all: its lines sit straight in the first screen's column. */
+.lander-head { display: contents; }
 
 /* Phones never see the sports-site pieces of the wide lander (menu bar, scores strip, headlines). */
 .desk-only { display: none; }
@@ -373,7 +374,7 @@ html:has(.division-page), body:has(.division-page), html:has(.team-page), body:h
   main.lander {
     max-width: none; display: grid; column-gap: clamp(24px, 2.6vw, 40px); padding: 0 0 48px;
     grid-template-columns: minmax(0, 1fr) clamp(15rem, 20vw, 20rem) minmax(0, 46rem) clamp(16rem, 22vw, 23rem) minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr; align-items: start;
+    grid-template-rows: auto auto 1fr; align-items: start;
   }
   .lander-fold { display: contents; }
   main.lander .desk-only { display: block; }
@@ -399,7 +400,7 @@ html:has(.division-page), body:has(.division-page), html:has(.team-page), body:h
   .desk-when { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; margin: 0; padding-left: 16px;
     flex: none; line-height: 1.2; font-size: 1.05rem; color: var(--chalk); white-space: nowrap; }
   .desk-updated { font-size: 0.92rem; color: var(--chalk-2); }
-  main.lander .theme-toggle { position: absolute; top: 8px; right: 20px; margin: 0; }
+  main.lander .theme-toggle { position: absolute; top: 8px; right: 20px; }
 
   /* Last week's scores. */
   main.lander .scores { grid-column: 1 / -1; grid-row: 2; background: var(--board-black-hi); border-bottom: 1px solid var(--chalk-faint); }
@@ -421,14 +422,14 @@ html:has(.division-page), body:has(.division-page), html:has(.team-page), body:h
   .score-team { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .score-n { flex: none; font-variant-numeric: tabular-nums; }
 
-  /* Left out on wide screens: the title block and the phone steps. */
-  main.lander .lander-head, main.lander .add-home,
-  main.lander > .last-looked, main.lander > .find, main.lander > .champions, main.lander > .key-dates, main.lander > .view-count, main.lander > .unofficial { display: none; }
+  /* Left out on wide screens: the title block, the dartboard, the scroll arrow and the phone steps. */
+  main.lander .lander-head, main.lander .aim, main.lander .more-below, .lander-fold > .scorer-card, main.lander .add-home,
+  .lander-fold > .your-team, .lander-fold > .last-looked, main.lander > .find, main.lander > .champions, main.lander > .key-dates, main.lander > .view-count, main.lander > .unofficial { display: none; }
   .desk-rail .view-count { margin-top: 18px; text-align: left; }
   .desk-rail .unofficial { text-align: left; }
 
   /* Left rail, pinned while the page scrolls (scrolling inside itself if the window is short). */
-  .desk-rail { grid-column: 2; grid-row: 4; position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 22px 2px 24px; scrollbar-width: thin; }
+  .desk-rail { grid-column: 2; grid-row: 3; position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 22px 2px 24px; scrollbar-width: thin; }
   .desk-rail .your-team { margin-top: 0; }
   .desk-rail .last-looked { text-align: left; }
 
@@ -448,7 +449,7 @@ html:has(.division-page), body:has(.division-page), html:has(.team-page), body:h
   .lander .key-dates li { grid-template-columns: 1fr; gap: 0; }
 
   /* The lead story, big in the middle. */
-  .top-story { grid-column: 3; grid-row: 4; padding-top: 22px; }
+  .top-story { grid-column: 3; grid-row: 3; padding-top: 22px; }
   .top-kicker { display: flex; align-items: baseline; gap: 14px; margin: 0 0 6px; font-size: 1.15rem; color: var(--chalk-2); }
   .top-kicker a { font: 700 1.3rem var(--sketch); color: var(--yellow); text-decoration: none; }
   .top-kicker a:hover { text-decoration: underline; }
@@ -466,7 +467,7 @@ html:has(.division-page), body:has(.division-page), html:has(.team-page), body:h
   .top-more-link { margin: 18px 0 0; font-size: 1.15rem; }
 
   /* Right rail: every headline. */
-  .news { grid-column: 4; grid-row: 4; padding-top: 22px; }
+  .news { grid-column: 4; grid-row: 3; padding-top: 22px; }
   .news h2 { margin: 0; font-size: 1.5rem; color: var(--chalk-bright); }
   .news-sub { margin: 0 0 6px; color: var(--chalk-2); font-size: 1rem; }
   .news-div { padding: 10px 0 4px; background: var(--rule) top left / 240px 6px repeat-x; }
@@ -487,19 +488,20 @@ html:has(.division-page), body:has(.division-page), html:has(.team-page), body:h
   :root[data-theme="light"] main.lander .theme-toggle { border-color: rgb(255 255 255 / 0.35); }
   :root[data-theme="light"] main.lander .theme-toggle:hover, :root[data-theme="light"] .desk-menu a:hover { background: rgb(255 255 255 / 0.08); }
 }
-/* Light or dark: at the foot of the lander on phones, in the menu bar on wide screens. */
+/* Light or dark, in the top right corner of the lander. */
 .lander { position: relative; }
 .theme-toggle {
-  display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 24px auto 0; padding: 6px 12px; cursor: pointer;
+  position: absolute; z-index: 2; top: max(10px, env(safe-area-inset-top)); right: max(4px, env(safe-area-inset-right));
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 12px; cursor: pointer;
   font: 400 1.05rem var(--hand); color: var(--chalk); background: none;
   border: 1.5px dashed var(--chalk-line); border-radius: 22px;
 }
 .theme-toggle:hover { background: rgb(var(--ink-rgb) / 0.07); }
-.lander .chalk-title { font-size: 1.75rem; color: var(--chalk-bright); }
-/* The stick would lie over the slim title's end: once done, it's put away. */
-.lander .chalk-title.done .chalk-stick { opacity: 0 !important; transition: opacity 0.4s 0.3s; }
-.board-logo { flex: none; display: block; width: 52px; height: 52px; }
-.board-when { margin: 1px 0 0; font-size: 1rem; line-height: 1.2; color: var(--chalk-2); }
+.lander .chalk-title { text-align: center; font-size: clamp(1.9rem, 5.2svh, 2.6rem); margin: 2px 12px 2px; color: var(--chalk-bright); }
+.board-logo { display: block; width: clamp(52px, 11svh, 104px); height: auto; aspect-ratio: 1; margin: 0 auto 2px; }
+.board-when { margin: 0; text-align: center; font-size: clamp(1.05rem, 2.6svh, 1.25rem); color: var(--chalk-2); }
+.board-updated { margin: 0 auto; max-width: 24rem; padding-bottom: clamp(8px, 1.8svh, 16px); text-align: center; font-size: 1rem; color: var(--chalk-2);
+  background: var(--rule) center bottom / 100% 6px no-repeat; }
 
 /* Your team: the shortcut back for someone who has been here before. */
 .quick-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 48px; padding: 4px 14px; text-decoration: none; color: var(--chalk); border: 1.5px solid var(--chalk-line); border-radius: 12px; }
@@ -513,53 +515,30 @@ html:has(.division-page), body:has(.division-page), html:has(.team-page), body:h
 .last-looked { margin: clamp(6px, 1.2svh, 12px) 0 0; text-align: center; font-size: 1.1rem; color: var(--chalk-2); }
 .last-looked a { color: var(--chalk); }
 
-/* Choice one, "Follow the league": the dartboard, each segment a link to its division. */
-.lander .aim { flex: 1.35 1 0; min-height: 300px; display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); gap: 6px 12px;
-  padding: 14px 16px 10px; border: 1.5px solid var(--chalk-line); border-radius: 18px; }
-.aim h2, .scorer-words b { margin: 0; font: 700 1.85rem/1 var(--sketch); }
-.aim h2 { color: var(--chalk-bright); }
-.aim-hint { margin: 3px 0 0; color: var(--chalk-2); font-size: 1rem; }
-.aim-team { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; min-height: 44px; margin-top: -10px; color: var(--yellow); text-decoration: none; }
-.aim-team svg { flex: none; }
-/* A long name wraps, at most three lines, beside the heading and hint. */
-.aim-team-name { min-width: 0; font: 700 1.1rem/1.1 var(--sketch); text-align: right; }
-.board-wrap { grid-column: 1 / -1; position: relative; min-height: 200px; }
+/* The dartboard: each segment a link to its division. */
+.lander-fold > .aim { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: clamp(8px, 1.8svh, 20px); text-align: center; }
+/* One line at any width: a second line would come out of the board's height. */
+.aim h2 { margin: 0; font-size: min(clamp(1.5rem, 3.8svh, 1.9rem), 7.2vw); white-space: nowrap; color: var(--chalk-bright); }
+.aim-hint { margin: 0 0 4px; color: var(--chalk-2); font-size: 1.1rem; }
+.board-wrap { position: relative; flex: 1 1 0; min-height: 230px; max-height: 440px; }
 .dartboard { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-
-/* Choice two, "Score a game" (`ScorerCard`): dartboard green on both boards, the scorer's own screen beside it. */
-.scorer-card { flex: 1 1 0; min-height: 190px; display: grid; grid-template: minmax(0, 100%) / minmax(0, 1fr) 43%; gap: 14px; overflow: hidden;
-  border-radius: 18px; background: #0e4a33; color: #f6f0dc; text-decoration: none; }
-/* Never taller than the picture beside its words, so the phone always runs off the bottom edge. */
-@media (max-width: 959px) { .scorer-card { max-height: calc((min(100vw, 40rem) - 36px) * 0.86 - 36px); } }
-.scorer-card:hover { background: #11553b; }
-.scorer-words { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; padding: 14px 0 14px 18px; font-size: 1rem; line-height: 1.25; color: #cfe0d2; }
-.scorer-words > span:not(.scorer-start) { text-wrap: balance; }
-.scorer-words b { color: #f6f0dc; }
-.scorer-start { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 10px; background: #f3d36b; color: #16150f; font: 700 1.25rem/1 var(--sketch); white-space: nowrap; }
-/* A phone, running off the card's bottom edge; on wide screens a tablet, off its right edge. */
-.scorer-shot { display: block; align-self: start; margin: 16px 16px 0 0; padding: 6px 6px 0; border-radius: 26px 26px 0 0; background: #2a2d2a;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), -10px 10px 30px rgb(0 0 0 / 0.4); }
-.scorer-shot img { display: block; width: 100%; height: auto; border-radius: 20px 20px 0 0; }
-@media (max-width: 340px) { .lander-head { gap: 8px; } .board-when { font-size: 0.9rem; } }
-@media (max-width: 380px) { .aim h2, .scorer-words b { font-size: 1.6rem; } }
-@media (max-height: 700px) and (max-width: 959px) { .board-logo { width: 42px; height: 42px; } .lander .chalk-title { font-size: 1.55rem; } }
-
-@media (min-width: 960px) {
-  main.lander .choices { grid-column: 2 / 5; grid-row: 3; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; height: 400px; padding-top: 24px; }
-  .lander .aim { grid-template: auto auto / minmax(0, 0.8fr) minmax(0, 1.2fr); align-content: center; gap: 0 12px; padding: 20px 24px; }
-  .aim .board-wrap { grid-column: 2; grid-row: 1 / 3; height: 334px; }
-  .aim-team { display: none; } /* the left column has it */
-  .aim-words { grid-row: 1 / 3; align-self: center; }
-  .aim h2, .scorer-words b { font-size: clamp(2rem, 2.8vw, 2.9rem); }
-  .aim-hint, .scorer-words { font-size: 1.1rem; }
-  .scorer-card { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); gap: 20px; }
-  .scorer-words { gap: 12px; padding-left: 28px; }
-  .scorer-shot { align-self: center; width: 125%; margin: 0; padding: 9px; border-radius: 18px; }
-  .scorer-shot img { border-radius: 10px; }
+/* The cue that there is more below the first screen: a chalk double arrow, bobbing. */
+.more-below {
+  display: flex; align-items: center; justify-content: center; gap: 10px; margin: 2px auto 0; padding: 4px 14px; min-height: 44px;
+  border: 0; background: none; color: var(--yellow); font: 400 1.05rem/1.2 var(--hand); cursor: pointer;
+  transition: opacity 0.3s;
 }
-@media (min-width: 960px) and (max-width: 1279px) {
-  main.lander .choices { height: 320px; }
-  .aim .board-wrap { height: 254px; }
+.more-below span { color: var(--chalk-2); }
+.more-below svg { display: block; animation: more-bob 1.6s ease-in-out infinite; }
+.more-below:hover span { color: var(--chalk); }
+.more-below.gone { opacity: 0; pointer-events: none; }
+@keyframes more-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .more-below svg { animation: none; } }
+/* Short phones: the hint goes (the letters on the board say it), and the top tightens up. */
+@media (max-height: 700px) {
+  .aim-hint { display: none; }
+  .board-logo { width: clamp(44px, 9svh, 104px); }
+  .last-looked { margin-top: 4px; }
 }
 .dartboard .seg { cursor: pointer; outline: none; text-decoration: none; }
 .seg-letter { text-decoration: none; }
@@ -1193,7 +1172,7 @@ section tbody td:first-child { padding-left: 8px; }
 :root[data-theme="light"] .stick-chalk { display: none; }
 :root[data-theme="light"] .stick-marker { display: inline; }
 /* The dartboard is drawn in marker on the whiteboard: clean lines, no chalk grain. */
-:root[data-theme="light"] .dartboard g { filter: none; }
+:root[data-theme="light"] .dartboard g, :root[data-theme="light"] .more-below g { filter: none; }
 
 
 /*
@@ -1406,9 +1385,64 @@ a.b-line:hover .b-name { text-decoration: underline; text-underline-offset: 3px;
 .scorer-link svg { color: #ea4252; }
 :root[data-theme="light"] .scorer-link svg { color: #c8202f; }
 .scorer-link:hover { background: rgb(255 255 255 / 0.08); }
+
+/* ---- The scorer's advert on the lander (`ScorerCard`): dartboard green on both boards ---- */
+.scorer-card { display: grid; grid-template: minmax(0, 100%) / minmax(0, 1fr) 42%; gap: 14px; overflow: hidden; height: clamp(112px, 17svh, 150px); margin-top: 10px;
+  border-radius: 16px; background: #0e4a33; color: #f6f0dc; text-decoration: none; }
+.scorer-card.desk { display: none; }
+.scorer-card:hover { background: #11553b; }
+.scorer-words { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; padding-left: 16px; }
+.scorer-words b { font: 700 1.6rem/1 var(--sketch); white-space: nowrap; }
+.scorer-sub { display: none; font-size: 1.05rem; line-height: 1.25; color: #cfe0d2; text-wrap: balance; }
+.scorer-start { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px; background: #f3d36b; color: #16150f; font: 700 1.2rem/1 var(--sketch); white-space: nowrap; }
+/* A phone, running off the card's bottom edge. */
+.scorer-shot { display: block; align-self: start; margin: 12px 14px 0 0; padding: 5px 5px 0; border-radius: 22px 22px 0 0; background: #2a2d2a;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), -8px 8px 24px rgb(0 0 0 / 0.4); }
+.scorer-shot img { display: block; width: 100%; height: auto; border-radius: 17px 17px 0 0; }
+
+/* Short phones: no scroll arrow, so the board and the advert both fit. */
+@media (max-width: 599px) and (max-height: 700px) { .more-below { display: none; } .board-wrap { min-height: 210px; } }
+
+/* Tablets upright, and an iPhone Duo opened out: the same page, bigger, with the scorer on its side. */
+@media (min-width: 600px) and (max-width: 959px) and (min-height: 700px) {
+  main.lander { max-width: 48rem; padding-inline: 32px; }
+  .lander .chalk-title { font-size: clamp(2.6rem, 4.6svh, 3.4rem); }
+  .board-logo { width: clamp(84px, 11svh, 128px); }
+  .aim h2 { font-size: 2.1rem; }
+  .board-wrap { max-height: 600px; }
+  .scorer-card { height: clamp(170px, 20svh, 230px); grid-template-columns: minmax(0, 1fr) 50%; gap: 20px; }
+  .scorer-words { gap: 10px; padding-left: 28px; }
+  .scorer-words b { font-size: 2.3rem; }
+  .scorer-sub { display: block; }
+  .scorer-shot { margin: 20px 24px 0 0; padding: 7px 7px 0; border-radius: 16px 16px 0 0; }
+  .scorer-shot img { border-radius: 10px 10px 0 0; }
+}
+
+/*
+ * Wide but short: a phone on its side, or an iPhone Duo on its side (open, 951 by 620; closed, 594 by 406).
+ * Title, team and advert on the left, the dartboard on the right.
+ */
+@media (min-width: 560px) and (max-width: 959px) and (max-height: 699px) {
+  main.lander { max-width: 60rem; }
+  .lander-fold { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: auto; column-gap: 28px; align-content: center; min-height: 100svh; }
+  .lander-fold > * { grid-column: 1; }
+  .lander-head { display: block; }
+  .board-updated { background: none; padding-bottom: 0; }
+  .lander-fold > .aim { grid-column: 2; grid-row: 1 / span 6; margin: 0; }
+  .aim-hint, .more-below { display: none; }
+  .board-wrap { min-height: min(440px, calc(100svh - 70px)); }
+  .lander-fold > .theme-toggle { position: static; order: 1; justify-self: center; margin-top: 8px; }
+}
+
 @media (min-width: 960px) {
   .desk-menu { flex-shrink: 0; }
   .nav-search { min-width: 6.5rem; }
+  .scorer-card.desk { display: grid; grid-template: auto / minmax(0, 1fr) 54%; gap: 24px; height: auto; margin: 0 0 24px; padding: 24px 24px 24px 0; border-radius: 18px; }
+  .scorer-card.desk .scorer-words { gap: 12px; padding-left: 28px; }
+  .scorer-card.desk b { font-size: clamp(1.7rem, 2.7vw, 2.7rem); }
+  .scorer-card.desk .scorer-sub { display: block; }
+  .scorer-card.desk .scorer-shot { align-self: center; margin: 0; padding: 8px; border-radius: 16px; }
+  .scorer-card.desk .scorer-shot img { border-radius: 9px; }
 }
 /* Small phones: the team's own crumb would be cut to a letter or two; its name is the title just below. */
 @media (max-width: 400px) { .crumbs li + li { display: none; } }

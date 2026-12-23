@@ -16,23 +16,25 @@ export function ScorerLink() {
 }
 
 /**
- * The lander's second choice, "Score a game" (owner, 2026-12-22): a dartboard-green card with a
- * real picture of the scorer mid-game, all of it one link. Phones show the scorer upright, wide
- * screens on its side. Opens in the same tab: the scorer is a full-screen app and Back comes home.
- * The pictures are its `?demo` match; retake them if the scorer's look changes.
+ * The scorer's advert on the lander, "Score a game" (owner, 2026-12-22): a dartboard-green card
+ * with a real picture of the scorer mid-game, all of it one link. Under the dartboard on phones and
+ * tablets; `desk` is the wide screens' copy, at the top of the middle column. Narrow screens show
+ * the scorer upright, the rest on its side. Opens in the same tab: the scorer is a full-screen app
+ * and Back comes home. The pictures are its `?demo` match; retake them if the scorer's look changes.
  */
-export function ScorerCard() {
+export function ScorerCard({ desk = false }: { desk?: boolean }) {
   const base = import.meta.env.BASE_URL;
   return (
-    <a className="scorer-card" href={SCORER_URL}>
+    <a className={desk ? "scorer-card desk" : "scorer-card"} href={SCORER_URL}>
       <span className="scorer-words">
         <b>Score a game</b>
-        <span>301, 501 and cricket, at the board</span>
+        <span className="scorer-sub">301, 501 and cricket, at the board</span>
         <span className="scorer-start">Start scoring</span>
       </span>
       <picture className="scorer-shot">
-        <source media="(min-width: 960px)" srcSet={`${base}scorer-land.webp`} width={1200} height={690} />
-        <img src={`${base}scorer-phone.webp`} alt="" width={600} height={1200} />
+        <source media="(min-width: 600px) and (min-height: 700px), (min-width: 960px)" srcSet={`${base}scorer-land.webp`} width={1200} height={690} />
+        {/* The wide copy is hidden on phones, and lazy, so it never loads there. */}
+        <img src={`${base}scorer-phone.webp`} alt="" width={600} height={1200} loading={desk ? "lazy" : undefined} />
       </picture>
     </a>
   );
