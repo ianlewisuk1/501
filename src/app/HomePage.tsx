@@ -31,6 +31,7 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
   const seasonWeeks = data?.schedule?.season === issue.season ? data.schedule.weeks.length : null;
   // Once every division's final is in, they are the news: the finals take over from the last week's results.
   const finals = allFinals(data, issue);
+  const when = whenLine(issue, seasonWeeks);
   useBlackStatusBar();
 
   return (
@@ -56,9 +57,7 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
       <div className="lander-head">
       <img className="board-logo" src={`${import.meta.env.BASE_URL}rdl-logo-512.png`} alt="" width={104} height={104} />
       <ChalkTitle text="Raleigh Dart League" />
-      <p className="board-when">
-        {whenLine(issue, seasonWeeks)}
-      </p>
+      {when && <p className="board-when">{when}</p>}
       <p className="board-updated">Last updated {shortDate(__DATA_UPDATED__)}</p>
       </div>
 
@@ -102,16 +101,17 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
  */
 /**
  * Under the title (and in the desktop menu bar): "Fall 2026, week 13 of 14", or once the season
- * is over, "Final standings".
+ * is over, nothing (owner, 2026-12-23: "Final standings" said nothing useful there).
  */
-function whenLine(issue: LeagueWeek, seasonWeeks: number | null): string {
+function whenLine(issue: LeagueWeek, seasonWeeks: number | null): string | null {
   const results = issue.divisions.find((d) => d.results)?.results;
   return results && isFinal(results.week, seasonWeeks)
-    ? "Final standings"
+    ? null
     : `${seasonLabel(issue.season)}, ${weekLabel(issue.week, seasonWeeks)}`;
 }
 
 function DeskNav({ issue, seasonWeeks }: { issue: LeagueWeek; seasonWeeks: number | null }) {
+  const when = whenLine(issue, seasonWeeks);
   return (
     <nav className="desk-nav desk-only" aria-label="Divisions">
       <div className="desk-nav-inner">
@@ -129,7 +129,7 @@ function DeskNav({ issue, seasonWeeks }: { issue: LeagueWeek; seasonWeeks: numbe
         </ul>
         <NavSearch issue={issue} />
         <p className="desk-when">
-          <span>{whenLine(issue, seasonWeeks)}</span>
+          {when && <span>{when}</span>}
           <span className="desk-updated">Updated {shortDate(__DATA_UPDATED__)}</span>
         </p>
       </div>

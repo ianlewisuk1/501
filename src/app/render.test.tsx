@@ -532,11 +532,11 @@ describe("tournament issue", () => {
     if (t) vi.setSystemTime(new Date(`${t.issueDate}T09:00:00`));
   });
 
-  it("says final standings, not week 15 of 14, and opens divisions on the bracket", () => {
+  it("drops the week line, not week 15 of 14, and opens divisions on the bracket", () => {
     const t = tourney();
     if (!t) return;
     const home = atFull("/");
-    expect(home).toContain("Final standings");
+    expect(home).not.toContain("Final standings"); // the week line goes once the season is over
     expect(home).not.toContain("Fall 2026, tournaments");
     expect(home).not.toMatch(/week 15 of 14/);
     const div = atFull("/c");
