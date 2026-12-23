@@ -1,11 +1,10 @@
 /**
- * The league lander: chalk on a black board. Its one job is getting someone to their team's page.
- * A dartboard drawn in chalk has one segment per division; tapping a letter opens that division's
- * page. Someone who knows their team's name can type it instead. Someone who has picked their team
- * ("This is my team" on its page) gets a shortcut back to it at the top, and the team page looked at
- * last gets a quieter link.
+ * The league lander. Its first screen is two big choices (owner, 2026-12-22): "Follow the league",
+ * a dartboard with one segment per division, each opening that division's page, and "Score a game",
+ * the league's scoring app. Someone who has picked their team ("This is my team" on its page) gets
+ * a shortcut to it beside the heading. Below: the team search and what's coming up.
  */
-import { ScorerLink } from "./ScorerLink";
+import { ScorerCard } from "./ScorerLink";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { LeagueWeek } from "../parser/types";
 import { ChalkTitle } from "./ChalkTitle";
@@ -35,7 +34,7 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
 
   return (
     <main className="lander">
-      {/* Everything that matters fits on the first screen: the dartboard takes whatever height is left. */}
+      {/* On phones the two choices fill the first screen: the dartboard takes whatever height is left. */}
       <DeskNav issue={issue} seasonWeeks={seasonWeeks} />
       {finals.length ? <FinalsStrip finals={finals} issue={issue} /> : <ScoreStrip issue={issue} />}
       <aside className="desk-rail desk-only" aria-label="Find a team, and what's coming up">
@@ -51,35 +50,37 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
       </aside>
       <TopStory issue={issue} division={(known ?? last)?.division} finals={finals} />
       <div className="lander-fold">
-      <ThemeToggle />
-      <ScorerLink place="lander" />
-      {/* A box of its own only on wide screens, where it runs across the top above the board and the side column. */}
-      <div className="lander-head">
-      <img className="board-logo" src={`${import.meta.env.BASE_URL}rdl-logo-512.png`} alt="" width={104} height={104} />
-      <ChalkTitle text="Raleigh Dart League" />
-      <p className="board-when">
-        {whenLine(issue, seasonWeeks)}
-      </p>
-      <p className="board-updated">Last updated {shortDate(__DATA_UPDATED__)}</p>
+        <div className="lander-head">
+          <img className="board-logo" src={`${import.meta.env.BASE_URL}rdl-logo-512.png`} alt="" width={52} height={52} />
+          <div>
+            <ChalkTitle text="Raleigh Dart League" />
+            <p className="board-when">{whenLine(issue, seasonWeeks)}, updated {shortDate(__DATA_UPDATED__)}</p>
+          </div>
+        </div>
+        <div className="choices">
+          <section className="aim" aria-labelledby="aim-h">
+            <div className="aim-words">
+              <h2 id="aim-h">Follow the league</h2>
+              <p className="aim-hint">Tap your division</p>
+            </div>
+            {known && (
+              <Link className="aim-team" to={teamPath(known.division, known.team)} aria-label={`${known.team}, your team`}>
+                <Star /><span className="aim-team-name">{known.team}</span>
+              </Link>
+            )}
+            <div className="board-wrap">
+              <Dartboard issue={issue} />
+            </div>
+          </section>
+          <ScorerCard />
+        </div>
       </div>
 
-      {known && <YourTeam mine={known} />}
       {last && !sameTeam(last, known) && (
         <p className="last-looked">
           Last looked at <Link to={teamPath(last.division, last.team)}>{last.team}</Link>
         </p>
       )}
-
-      <section className="aim" aria-labelledby="aim-h">
-        <h2 id="aim-h">Throw for your division</h2>
-        <p className="aim-hint">Tap a letter on the board</p>
-        <div className="board-wrap">
-          <Dartboard issue={issue} />
-        </div>
-      </section>
-      <MoreBelow />
-      </div>
-
       <FindTeam issue={issue} />
       <LeadersLink issue={issue} />
 
@@ -90,6 +91,7 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
       <NewsRail issue={issue} finals={finals} />
 
       <AddToHome />
+      <ThemeToggle />
       <ViewCount />
     </main>
   );
@@ -128,7 +130,6 @@ function DeskNav({ issue, seasonWeeks }: { issue: LeagueWeek; seasonWeeks: numbe
           ))}
         </ul>
         <NavSearch issue={issue} />
-        <ScorerLink place="desk" />
         <p className="desk-when">
           <span>{whenLine(issue, seasonWeeks)}</span>
           <span className="desk-updated">Updated {shortDate(__DATA_UPDATED__)}</span>
@@ -275,14 +276,6 @@ function TopStory({ issue, division, finals }: { issue: LeagueWeek; division?: s
   const story = (t: string) => <TeamText text={t} division={lead.division} teams={lead.standings.map((s) => s.team)} />;
   return (
     <article className="top-story desk-only" aria-labelledby="top-story-h">
-      {/* Placeholder until stories have photos: a 16:9 frame with a dart drawn in. */}
-      <div className="top-image" role="img" aria-label="Photo to come">
-        <svg viewBox="0 0 120 60" width="120" height="60" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="40" cy="30" r="24" /><circle cx="40" cy="30" r="15" /><circle cx="40" cy="30" r="4" />
-          <path d="M44 27 L96 6" /><path d="M86 10 l14 -8 l-2 10 z" />
-        </svg>
-        <span>Photo to come</span>
-      </div>
       <p className="top-kicker">
         <Link to={divisionPath(lead.division)}>{lead.division} Division</Link>
         {final ? <span>Tournament final{final.date && `, ${shortDate(final.date, false)}`}</span>
@@ -347,37 +340,6 @@ function NewsRail({ issue, finals }: { issue: LeagueWeek; finals: FinalResult[] 
         </div>
       ))}
     </aside>
-  );
-}
-
-/**
- * A chalk arrow under the board, bobbing gently, saying there is more below the first screen.
- * Tapping it scrolls down to the team search; it fades away once the page has been scrolled.
- */
-function MoreBelow() {
-  const [gone, setGone] = useState(false);
-  useEffect(() => {
-    const onScroll = () => setGone(window.scrollY > 40);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-  const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  return (
-    <button
-      type="button"
-      className={gone ? "more-below gone" : "more-below"}
-      tabIndex={gone ? -1 : undefined}
-      onClick={() => document.getElementById("find")?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" })}
-    >
-      <svg viewBox="0 0 40 30" width="34" height="26" aria-hidden="true">
-        <g fill="none" stroke="currentColor" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M5 4.5 L20 13.5 L35 4" />
-          <path d="M7 16 L20 24.5 L33 15.5" opacity="0.55" />
-        </g>
-      </svg>
-      <span>Search by name, and what's coming up</span>
-    </button>
   );
 }
 

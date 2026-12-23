@@ -89,7 +89,7 @@ function SiteBar({ division, team }: { division?: string; team?: string }) {
             </ol>
           )}
         </nav>
-        <ScorerLink place="bar" />
+        <ScorerLink />
         <ThemeToggle compact />
       </div>
     </div>
