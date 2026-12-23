@@ -68,8 +68,6 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
         </p>
       )}
 
-      {/* The two things to do here, side by side (owner, 2026-12-23): pick a division, or score a game. */}
-      <div className="play">
       <section className="aim" aria-labelledby="aim-h">
         <h2 id="aim-h">Throw for your division</h2>
         <p className="aim-hint">Tap a letter on the board</p>
@@ -78,7 +76,6 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
         </div>
       </section>
       <ScorerCard />
-      </div>
       <MoreBelow />
       </div>
 
