@@ -41,20 +41,57 @@ export async function promptInstall(): Promise<boolean> {
   return (await e.userChoice).outcome === "accepted";
 }
 
-export type Platform = "ios" | "android" | "other";
+export type Platform = "iphone" | "ipad" | "android" | "other";
 
-/**
- * Which phone this is, and whether the site is already running from the home screen. Worked out
- * after the first render (the server-rendered tests have no phone), so the first frame shows nothing.
- */
+/** Which phone or tablet this is, and whether the site is running from the home screen. Browser only. */
+function detect(): { platform: Platform; standalone: boolean } {
+  const ua = navigator.userAgent;
+  // An iPad's Safari calls itself a Mac; no Mac has a touch screen.
+  const ipad = /iPad/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const platform: Platform = ipad ? "ipad" : /iPhone|iPod/.test(ua) ? "iphone" : /Android/i.test(ua) ? "android" : "other";
+  const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+  return { platform, standalone };
+}
+
+/** `detect` after the first render (the server-rendered tests have no phone), so the first frame has nothing. */
 export function usePlatform(): { platform: Platform; standalone: boolean } | null {
   const [state, setState] = useState<{ platform: Platform; standalone: boolean } | null>(null);
-  useEffect(() => {
-    const ua = navigator.userAgent;
-    const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const platform: Platform = ios ? "ios" : /Android/i.test(ua) ? "android" : "other";
-    const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
-    setState({ platform, standalone });
-  }, []);
+  useEffect(() => setState(detect()), []);
   return state;
+}
+
+/**
+ * An address that makes a home-screen app hand a link to the real browser. A plain link to another
+ * site opens in a window inside the app instead. Safari's `x-safari-https:` isn't documented by
+ * Apple (reported working on iOS 15, 17 and 18, not 16), hence the fallback in `openInBrowser`.
+ */
+export function browserHref(platform: Platform, url: string): string | null {
+  if (platform === "iphone" || platform === "ipad") return `x-safari-${url}`;
+  if (platform === "android") {
+    return `intent://${url.replace(/^https:\/\//, "")}#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=${encodeURIComponent(url)};end`;
+  }
+  return null;
+}
+
+/**
+ * Click handler for a link that must open in the browser, never inside RDL's home-screen app
+ * (owner, 2026-12-24). In a browser it does nothing: the link opens its own new tab. If the phone
+ * ignores the special address, and RDL is still in front after 2.5 seconds, the plain link is followed.
+ */
+export function openInBrowser(e: { preventDefault: () => void }, url: string) {
+  const { platform, standalone } = detect();
+  const href = standalone ? browserHref(platform, url) : null;
+  if (!href) return;
+  e.preventDefault();
+  const timer = setTimeout(() => { stop(); location.href = url; }, 2500);
+  const left = () => { clearTimeout(timer); stop(); };
+  const stop = () => {
+    document.removeEventListener("visibilitychange", left);
+    window.removeEventListener("pagehide", left);
+    window.removeEventListener("blur", left);
+  };
+  document.addEventListener("visibilitychange", left);
+  window.addEventListener("pagehide", left);
+  window.addEventListener("blur", left); // the phone asking "Open in Safari?"
+  location.href = href;
 }

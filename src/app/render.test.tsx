@@ -72,8 +72,15 @@ describe("routes", () => {
     expect(html).toMatch(/Last updated \w{3}, \w{3} \d+/);
     // How to add RDL to a phone, for everyone, after the key dates: iPhone and Android side by side.
     expect(html).toContain("Add RDL to your phone");
-    expect(html.indexOf("Add RDL to your phone")).toBeGreaterThan(html.indexOf("Coming up"));
+    // The first screen links down to those steps, before the team search.
+    expect(html.indexOf('class="add-link"')).toBeGreaterThan(0);
+    expect(html.indexOf('class="add-link"')).toBeLessThan(html.indexOf("Know your team&#x27;s name?"));
+    expect(html.indexOf("Add RDL to your phone</h2>")).toBeGreaterThan(html.indexOf("Coming up"));
     expect(html).toMatch(/<th scope="col">iPhone<\/th><th scope="col">Android<\/th>/);
+    // Every link to the scorer opens a new tab.
+    const scorer = html.match(/<a [^>]*href="https:\/\/scorer\.raleighdarts\.com"[^>]*>/g) ?? [];
+    expect(scorer.length).toBeGreaterThan(0);
+    for (const a of scorer) expect(a).toContain('target="_blank"');
     // The lander is its own banner: no site bar.
     expect(html).not.toContain('class="site-bar"');
     // Nothing typed yet, so no team list; no returning visitor, so no shortcut.

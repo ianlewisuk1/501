@@ -47,18 +47,20 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
           </p>
         )}
         <LeadersLink issue={issue} />
+        <AddLink desk />
         <KeyDates dates={data?.schedule?.season === issue.season ? data.schedule.keyDates : []} />
         <ViewCount />
       </aside>
       <TopStory issue={issue} division={(known ?? last)?.division} finals={finals} />
       <div className="lander-fold">
       <ThemeToggle />
-      {/* A box of its own only on wide screens, where it runs across the top above the board and the side column. */}
+      {/* One row across the top: logo, title and dates, then the light/dark button in the corner. */}
       <div className="lander-head">
       <img className="board-logo" src={`${import.meta.env.BASE_URL}rdl-logo-512.png`} alt="" width={104} height={104} />
+      <div className="lander-names">
       <ChalkTitle text="Raleigh Dart League" />
-      {when && <p className="board-when">{when}</p>}
-      <p className="board-updated">Last updated {shortDate(__DATA_UPDATED__)}</p>
+      <p className="board-when">{when && <span>{when}</span>}<span className="board-updated">Last updated {shortDate(__DATA_UPDATED__)}</span></p>
+      </div>
       </div>
 
       {known && <YourTeam mine={known} />}
@@ -76,7 +78,10 @@ export function HomePage({ data, issue, myTeam, lastTeam }: { data?: SeasonData;
         </div>
       </section>
       <ScorerCard />
-      <MoreBelow />
+      <div className="fold-foot">
+        <MoreBelow />
+        <AddLink />
+      </div>
       </div>
 
       <FindTeam issue={issue} />
@@ -554,11 +559,29 @@ function FindTeam({ issue, id = "find" }: { issue: LeagueWeek; id?: string }) {
   );
 }
 
+/** What the visitor is holding, for "Add RDL to your …". */
+const DEVICE = { ipad: "iPad", iphone: "iPhone", android: "phone", other: "phone or iPad" };
+
 /**
- * How to put RDL on your phone's home screen, for everyone (it can't be done for them on an
- * iPhone): a plain two-column table, iPhone and Android, three taps each with the button to look
- * for drawn in. The visitor's own phone's column is marked. Hidden once RDL is opened from the
- * home screen. On Android, when Chrome offers it, a button does it in one tap.
+ * The way down to the "Add RDL" steps, on the first screen (owner, 2026-12-23), naming the device
+ * in hand. Gone once RDL is on the home screen. `desk` is the wide layout's copy, for iPads on their side only.
+ */
+function AddLink({ desk = false }: { desk?: boolean }) {
+  const env = usePlatform();
+  const installed = useInstalled();
+  if (env?.standalone || installed || (desk && env?.platform !== "ipad")) return null;
+  const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return (
+    <button type="button" className={desk ? "add-link desk" : "add-link"}
+      onClick={() => document.getElementById("add-home-h")?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" })}>
+      <PlusBoxIcon /><span>Add RDL to your {DEVICE[env?.platform ?? "other"]}</span>
+    </button>
+  );
+}
+
+/**
+ * How to put RDL on the home screen. An iPad gets its own steps alone, however it's held (its Share
+ * button is at the top); everyone else sees iPhone and Android side by side, their own phone marked.
  */
 function AddToHome() {
   const env = usePlatform();
@@ -566,6 +589,19 @@ function AddToHome() {
   const installed = useInstalled();
   if (env?.standalone || installed) return null;
   const mine = env?.platform;
+  if (mine === "ipad") {
+    return (
+      <section className="add-home ipad" aria-labelledby="add-home-h">
+        <h2 id="add-home-h">Add RDL to your iPad</h2>
+        <p className="add-home-why">It goes on your home screen like an app, and opens full screen.</p>
+        <ol className="add-home-steps">
+          <li><span className="step-n" aria-hidden="true">1</span><span>In Safari, tap <b>Share</b> <ShareIcon /> at the top right</span></li>
+          <li><span className="step-n" aria-hidden="true">2</span><span>Scroll down, tap <b>Add to Home Screen</b> <PlusBoxIcon /></span></li>
+          <li><span className="step-n" aria-hidden="true">3</span><span>Tap <b>Add</b> at the top right</span></li>
+        </ol>
+      </section>
+    );
+  }
   const native = mine === "android" ? prompt : null;
   return (
     <section className="add-home" aria-labelledby="add-home-h">
@@ -574,7 +610,7 @@ function AddToHome() {
       <table className="add-home-table">
         <thead>
           <tr>
-            <th scope="col" className={mine === "ios" ? "mine" : undefined}>iPhone{mine === "ios" && <span className="your-phone">your phone</span>}</th>
+            <th scope="col" className={mine === "iphone" ? "mine" : undefined}>iPhone{mine === "iphone" && <span className="your-phone">your phone</span>}</th>
             <th scope="col" className={mine === "android" ? "mine" : undefined}>Android{mine === "android" && <span className="your-phone">your phone</span>}</th>
           </tr>
         </thead>
