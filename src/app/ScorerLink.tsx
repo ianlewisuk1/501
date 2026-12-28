@@ -37,7 +37,7 @@ export function ScorerCard({ desk = false }: { desk?: boolean }) {
         <span className="scorer-start">Start scoring</span>
       </span>
       <picture className="scorer-shot">
-        <source media="(min-width: 600px) and (min-height: 700px), (min-width: 960px)" srcSet={`${base}scorer-land.webp`} width={1200} height={690} />
+        <source media="(min-width: 600px) and (max-width: 959px) and (min-height: 700px), (min-width: 1180px)" srcSet={`${base}scorer-land.webp`} width={1200} height={690} />
         {/* The wide copy is hidden on phones, and lazy, so it never loads there. */}
         <img src={`${base}scorer-phone.webp`} alt="" width={600} height={1200} loading={desk ? "lazy" : undefined} />
       </picture>

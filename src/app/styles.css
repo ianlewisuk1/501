@@ -1422,9 +1422,9 @@ a.b-line:hover .b-name { text-decoration: underline; text-underline-offset: 3px;
 .scorer-card:not(.desk) .scorer-start { display: none; }
 .scorer-start { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px; background: #f3d36b; color: #16150f; font: 700 1.2rem/1 var(--sketch); white-space: nowrap; }
 /* A phone, running off the card's bottom edge. Its width follows the card's height, so the edge always falls just under the first row of scores. */
-.scorer-shot { display: block; align-self: start; margin: 12px 14px 0 0; padding: 5px 5px 0; border-radius: 22px 22px 0 0; background: #2a2d2a;
+.scorer-shot { display: block; align-self: start; margin: 14px 14px 0 0; padding: 5px 5px 0; border-radius: 22px 22px 0 0; background: #2a2d2a;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), -8px 8px 24px rgb(0 0 0 / 0.4); }
-.scorer-shot img { display: block; width: calc((var(--h) - 17px) * 1.25); max-width: 100%; height: auto; border-radius: 17px 17px 0 0; }
+.scorer-shot img { display: block; width: calc((var(--h) - 19px) * 1.25); max-width: 100%; height: auto; border-radius: 17px 17px 0 0; }
 
 /* Short phones: no scroll arrow, so the board and the advert both fit. */
 @media (max-width: 599px) and (max-height: 700px) { .more-below { display: none; } .board-wrap { min-height: 210px; } }
@@ -1440,7 +1440,7 @@ a.b-line:hover .b-name { text-decoration: underline; text-underline-offset: 3px;
   .board-when { font-size: 1.15rem; }
   .aim h2 { font-size: 2.1rem; }
   .board-wrap { max-height: 640px; }
-  .scorer-card { --h: clamp(170px, 20svh, 230px); grid-template-columns: minmax(0, 1fr) fit-content(50%); gap: 20px; }
+  .scorer-card { --h: clamp(214px, 20svh, 236px); grid-template-columns: minmax(0, 1fr) fit-content(50%); gap: 20px; }
   .scorer-words { gap: 10px; padding-left: 18px; }
   .scorer-words b { font-size: 2.1rem; }
   .scorer-sub { gap: 4px; font-size: 1.05rem; }
@@ -1477,10 +1477,16 @@ a.b-line:hover .b-name { text-decoration: underline; text-underline-offset: 3px;
   .scorer-card.desk .scorer-shot { align-self: center; margin: 0; padding: 8px; border-radius: 16px; }
   .scorer-card.desk .scorer-shot img { width: 100%; border-radius: 9px; }
 }
-/* An iPad Pro upright: a narrow middle column, so the words get a little more of it. */
+/*
+ * An iPad Pro upright: the middle column is too narrow for the scorer on its side (it floated with
+ * big gaps above and below), so it stands upright and runs off the bottom edge, as on phones,
+ * with the same inset on the card's top, left and right.
+ */
 @media (min-width: 960px) and (max-width: 1179px) {
-  .scorer-card.desk { gap: 16px; padding: 20px 20px 20px 0; }
-  .scorer-card.desk .scorer-words { padding-left: 20px; }
+  .scorer-card.desk { --pad: 20px; --h: 240px; grid-template: minmax(0, 100%) / minmax(0, 1fr) auto; gap: var(--pad); height: var(--h); padding: 0; }
+  .scorer-card.desk .scorer-words { padding: 0 0 0 var(--pad); }
+  .scorer-card.desk .scorer-shot { align-self: start; margin: var(--pad) var(--pad) 0 0; padding: 5px 5px 0; border-radius: 22px 22px 0 0; }
+  .scorer-card.desk .scorer-shot img { width: 150px; border-radius: 17px 17px 0 0; }
 }
 /* Small phones: the team's own crumb would be cut to a letter or two; its name is the title just below. */
 @media (max-width: 400px) { .crumbs li + li { display: none; } }
