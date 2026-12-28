@@ -1412,9 +1412,13 @@ a.b-line:hover .b-name { text-decoration: underline; text-underline-offset: 3px;
   border-radius: 16px; background: #0e4a33; color: #f6f0dc; text-decoration: none; }
 .scorer-card.desk { display: none; }
 .scorer-card:hover { background: #11553b; }
-.scorer-words { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; padding-left: 16px; }
-.scorer-words b { max-width: 7.5em; font: 700 1.5rem/1.05 var(--sketch); text-wrap: balance; }
-.scorer-sub { display: none; font-size: 1.05rem; line-height: 1.25; color: #cfe0d2; text-wrap: balance; }
+/* The words sit centred in their half of the card (owner, 2026-12-27). */
+.scorer-words { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 6px 0 6px 12px; text-align: center; }
+.scorer-words b { max-width: 8em; font: 700 1.25rem/1 var(--sketch); text-wrap: balance; }
+.scorer-sub { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: 0.8rem; line-height: 1.15; color: #cfe0d2; text-wrap: balance; }
+.scorer-sub li::before { content: "• "; color: #f3d36b; }
+/* Phones: the card is short, so the list takes the button's place (the whole card is the link). */
+.scorer-card:not(.desk) .scorer-start { display: none; }
 .scorer-start { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px; background: #f3d36b; color: #16150f; font: 700 1.2rem/1 var(--sketch); white-space: nowrap; }
 /* A phone, running off the card's bottom edge. Its width follows the card's height, so the edge always falls just under the first row of scores. */
 .scorer-shot { display: block; align-self: start; margin: 12px 14px 0 0; padding: 5px 5px 0; border-radius: 22px 22px 0 0; background: #2a2d2a;
@@ -1436,9 +1440,10 @@ a.b-line:hover .b-name { text-decoration: underline; text-underline-offset: 3px;
   .aim h2 { font-size: 2.1rem; }
   .board-wrap { max-height: 640px; }
   .scorer-card { --h: clamp(170px, 20svh, 230px); grid-template-columns: minmax(0, 1fr) fit-content(50%); gap: 20px; }
-  .scorer-words { gap: 10px; padding-left: 28px; }
-  .scorer-words b { font-size: 2.3rem; }
-  .scorer-sub { display: block; }
+  .scorer-words { gap: 10px; padding-left: 24px; }
+  .scorer-words b { font-size: 2.1rem; }
+  .scorer-sub { gap: 4px; font-size: 1.05rem; }
+  .scorer-card:not(.desk) .scorer-start { display: inline-flex; }
   /* The whole tablet, 18px clear of the card's top, bottom and right. */
   .scorer-shot { align-self: center; margin: 0 18px 0 0; padding: 7px; border-radius: 16px; }
   .scorer-shot img { width: calc((var(--h) - 50px) * 1200 / 690); border-radius: 10px; }
@@ -1465,9 +1470,9 @@ a.b-line:hover .b-name { text-decoration: underline; text-underline-offset: 3px;
   .desk-menu { flex-shrink: 0; }
   .nav-search { min-width: 6.5rem; }
   .scorer-card.desk { display: grid; grid-template: auto / minmax(0, 1fr) 54%; gap: 24px; height: auto; margin: 0 0 24px; padding: 24px 24px 24px 0; border-radius: 18px; }
-  .scorer-card.desk .scorer-words { gap: 12px; padding-left: 28px; }
+  .scorer-card.desk .scorer-words { gap: 12px; padding-left: 24px; }
   .scorer-card.desk b { font-size: clamp(1.7rem, 2.7vw, 2.7rem); }
-  .scorer-card.desk .scorer-sub { display: block; }
+  .scorer-card.desk .scorer-sub { gap: 4px; font-size: 1.05rem; }
   .scorer-card.desk .scorer-shot { align-self: center; margin: 0; padding: 8px; border-radius: 16px; }
   .scorer-card.desk .scorer-shot img { width: 100%; border-radius: 9px; }
 }

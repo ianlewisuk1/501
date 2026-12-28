@@ -29,8 +29,11 @@ export function ScorerCard({ desk = false }: { desk?: boolean }) {
   return (
     <a className={desk ? "scorer-card desk" : "scorer-card"} href={SCORER_URL} target="_blank" rel="noopener" onClick={(e) => openInBrowser(e, SCORER_URL)}>
       <span className="scorer-words">
-        <b>Try the new scoring app</b>
-        <span className="scorer-sub">301, 501 and cricket, at the board</span>
+        <b>Try the new scoring app!</b>
+        <ul className="scorer-sub">
+          <li>Play the bot</li>
+          <li>Score your games in 501, cricket or 301 DIDO</li>
+        </ul>
         <span className="scorer-start">Start scoring</span>
       </span>
       <picture className="scorer-shot">
