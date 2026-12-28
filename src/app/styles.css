@@ -1412,10 +1412,11 @@ a.b-line:hover .b-name { text-decoration: underline; text-underline-offset: 3px;
   border-radius: 16px; background: #0e4a33; color: #f6f0dc; text-decoration: none; }
 .scorer-card.desk { display: none; }
 .scorer-card:hover { background: #11553b; }
-/* The words sit centred in their half of the card (owner, 2026-12-27). */
-.scorer-words { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 6px 0 6px 12px; text-align: center; }
+/* The words sit left, as far in from the card's left edge as the picture is from its right (owner, 2026-12-27). */
+.scorer-words { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 5px; padding: 6px 0 6px 14px; text-align: left; }
 .scorer-words b { max-width: 8em; font: 700 1.25rem/1 var(--sketch); text-wrap: balance; }
 .scorer-sub { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: 0.8rem; line-height: 1.15; color: #cfe0d2; text-wrap: balance; }
+.scorer-sub li { padding-left: 0.7em; text-indent: -0.7em; }
 .scorer-sub li::before { content: "• "; color: #f3d36b; }
 /* Phones: the card is short, so the list takes the button's place (the whole card is the link). */
 .scorer-card:not(.desk) .scorer-start { display: none; }
@@ -1440,7 +1441,7 @@ a.b-line:hover .b-name { text-decoration: underline; text-underline-offset: 3px;
   .aim h2 { font-size: 2.1rem; }
   .board-wrap { max-height: 640px; }
   .scorer-card { --h: clamp(170px, 20svh, 230px); grid-template-columns: minmax(0, 1fr) fit-content(50%); gap: 20px; }
-  .scorer-words { gap: 10px; padding-left: 24px; }
+  .scorer-words { gap: 10px; padding-left: 18px; }
   .scorer-words b { font-size: 2.1rem; }
   .scorer-sub { gap: 4px; font-size: 1.05rem; }
   .scorer-card:not(.desk) .scorer-start { display: inline-flex; }
